@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Concert Crowd Pie Chart</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#120a24;--card:#1e1338;--tx:#f4eefe;--mut:#a99bc9;--hi:#ffb703;--ac:#ff4d9d}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;padding:12px}
+.wrap{max-width:1100px;margin:0 auto}
+.top{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:10px;align-items:start}
+@media(max-width:860px){.top{grid-template-columns:1fr}.wrap{max-width:560px}}
+h1{font-size:1.15rem;margin:0 0 2px}
+p.sub{margin:0 0 10px;color:var(--mut);font-size:.85rem}
+.card{background:var(--card);border-radius:14px;padding:12px;margin-bottom:10px}
+canvas{width:100%;aspect-ratio:1;display:block;border-radius:12px;touch-action:none;background:#0a0618;cursor:grab}
+label{display:flex;justify-content:space-between;font-size:.85rem;color:var(--mut);margin:8px 0 2px}
+input[type=range]{width:100%;accent-color:var(--hi)}
+input[type=number]{width:110px;background:#0a0618;color:var(--tx);border:1px solid #4a3a78;border-radius:8px;padding:6px;font-size:1rem}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+button{background:#33235c;color:var(--tx);border:0;border-radius:8px;padding:7px 10px;font-size:.85rem}
+button.p{background:var(--ac)}
+.big{font-size:2rem;font-weight:700;color:var(--hi);line-height:1.1}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.g div{background:#0a0618;border-radius:10px;padding:8px;font-size:.8rem;color:var(--mut)}
+.mode button.on{background:var(--ac)}
+.rw{display:grid;grid-template-columns:62px 1fr 44px 78px 44px;gap:5px;align-items:center;font-size:.78rem;margin-top:5px}
+.rw input{width:100%;background:#0a0618;color:var(--tx);border:1px solid #4a3a78;border-radius:6px;padding:5px;font-size:.9rem}
+.rw .h{color:var(--mut);font-size:.7rem}
+.rw i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px}
+.g b{display:block;color:var(--tx);font-size:1rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>🎤 Concert Crowd Pie Chart</h1>
+<p class="sub">360° = the whole crowd. Turn the angle to see how many people it covers.</p>
+
+<div class="top"><div class="card"><canvas id="c"></canvas>
+<div class="row" style="margin-top:8px;justify-content:space-between"><span style="font-size:.75rem;color:var(--mut)">Drag to move · scroll to zoom</span>
+<span><button id="edge" class="p">Zoom to edge</button> <button id="reset">Reset</button></span></div>
+</div>
+
+<div>
+<div class="card">
+<div class="row"><span style="color:var(--mut);font-size:.85rem">People in crowd</span><input type="number" id="n" min="1" max="20000" value="500">
+<button data-n="36">36</button><button data-n="360">360</button><button data-n="1000">1000</button><button data-n="10000">10000</button></div>
+<label><span>Angle (from–to)</span><span id="av"></span></label>
+<input type="range" id="a" min="0" max="360" step="0.5" value="90">
+<div class="row" style="margin-top:6px"><button data-a="90">90°</button><button data-a="120">120°</button><button data-a="180">180°</button><button data-a="270">270°</button><button data-a="360">360°</button></div>
+<label><span>Zoom</span><span id="zv"></span></label>
+<input type="range" id="z" min="0" max="100" value="0">
+</div>
+
+<div class="card">
+<div style="color:var(--mut);font-size:.85rem">People inside the angle</div>
+<div class="big" id="cnt"></div>
+<div class="g">
+<div>Fraction of circle<b id="fr"></b></div>
+<div>Percentage<b id="pc"></b></div>
+<div>Working<b id="wk"></b></div>
+<div>Angle per person<b id="pp"></b></div>
+</div>
+</div>
+</div></div>
+
+<div class="card">
+<div class="row mode" style="justify-content:space-between"><b style="font-size:.95rem">Audience types</b><span><button id="mn" class="on">People</button> <button id="mf">Fraction</button> <button id="cl">Clear</button></span></div>
+<div class="rw h"><span></span><span id="hin">Number of people</span><span>People</span><span>Angle</span><span>In angle</span></div>
+<div id="rows"></div>
+<div id="warn" style="color:var(--hi);font-size:.75rem;margin-top:6px"></div>
+</div>
+</div>
+
+<script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const $=id=>document.getElementById(id);
+const R0=0.12,RR=0.85,MAXZ=600;
+let N=500,ang=90,zoom=1,vx=0,vy=0,size=400;
+const CATS=[['VVIP','#ffd43b'],['CAT 1','#ff4d9d'],['CAT 2','#4dabf7'],['CAT 3','#51cf66'],['CAT 4','#ff922b'],['CAT 5','#b197fc'],['Unassigned','#cbbfe8']];
+let mode='num',vals=['','','','','',''],col=new Uint8Array(0),cnt=[],st=[];
+function parse(v){v=(v||'').trim();if(!v)return 0;
+  if(mode==='num')return Math.max(0,Math.round(+v)||0);
+  let f;if(v.includes('/')){const [a,b]=v.split('/').map(Number);f=b?a/b:0}else f=+v||0;
+  return Math.round(Math.min(1,Math.max(0,f))*N)}
+function f1(x){return (Math.round(x*10)/10).toString()}
+function compute(){
+  let raw=vals.map(parse);
+  const sum=raw.reduce((a,b)=>a+b,0);
+  $('warn').textContent='';
+  if(mode==='num'&&sum>N){N=sum;$('n').value=N;$('warn').textContent='Total crowd raised to '+N+' to fit all audience types.'}
+  let used=0;cnt=[];st=[];
+  raw.forEach(n=>{n=Math.min(n,N-used);st.push(used);cnt.push(n);used+=n});
+  st.push(used);cnt.push(N-used);
+  col=new Uint8Array(N);
+  for(let c=0;c<7;c++)col.fill(c,st[c],st[c]+cnt[c]);
+}
+function rows(){
+  $('rows').innerHTML=CATS.map((c,i)=>`<div class="rw"><span><i style="background:${c[1]}"></i>${c[0]}</span>`+
+   (i<6?`<input data-i="${i}" value="${vals[i]}" inputmode="${mode==='num'?'numeric':'text'}" placeholder="${mode==='num'?'0':'e.g. 1/4 or 0.25'}">`:'<span style="color:var(--mut)">the rest</span>')+
+   `<b id="p${i}"></b><b id="a${i}"></b><b id="s${i}"></b></div>`).join('');
+  document.querySelectorAll('#rows input').forEach(el=>el.oninput=e=>{vals[+el.dataset.i]=el.value;compute();draw()});
+}
+
+function resize(){const d=window.devicePixelRatio||1;size=cv.clientWidth;cv.width=cv.height=size*d;ctx.setTransform(d,0,0,d,0,0);draw()}
+window.addEventListener('resize',resize);
+
+function setZoom(z){zoom=Math.max(1,Math.min(MAXZ,z));$('z').value=100*Math.log(zoom)/Math.log(MAXZ);draw()}
+function base(){return size/2/1.08}
+function dotW(){return Math.min(0.03,0.4*2*Math.PI*RR/N)}
+
+function draw(){
+  const s=base()*zoom,h=size/2,th=ang*Math.PI/180;
+  ctx.clearRect(0,0,size,size);
+  const X=x=>h+(x-vx)*s,Y=y=>h+(y-vy)*s;
+  // floor
+  ctx.beginPath();ctx.arc(X(0),Y(0),s,0,7);ctx.fillStyle='#1a1033';ctx.fill();
+  ctx.lineWidth=2;ctx.strokeStyle='#4a3a78';ctx.stroke();
+  // wedge
+  const a0=-Math.PI/2;
+  if(ang>0){ctx.beginPath();ctx.moveTo(X(0),Y(0));ctx.arc(X(0),Y(0),s,a0,a0+th);ctx.closePath();ctx.fillStyle='rgba(255,183,3,.14)';ctx.fill();}
+  ctx.beginPath();ctx.arc(X(0),Y(0),RR*s,0,7);ctx.lineWidth=1;ctx.strokeStyle='#4a3a78';ctx.stroke();
+  // category boundaries + arc bands
+  for(let c=0;c<7;c++){if(!cnt[c])continue;
+    const s0=a0+st[c]/N*2*Math.PI,s1=s0+cnt[c]/N*2*Math.PI;
+    ctx.beginPath();ctx.moveTo(X(0),Y(0));ctx.lineTo(X(Math.cos(s0)),Y(Math.sin(s0)));
+    ctx.setLineDash([5,4]);ctx.lineWidth=1.5;ctx.strokeStyle=CATS[c][1];ctx.stroke();ctx.setLineDash([]);
+    ctx.beginPath();ctx.arc(X(0),Y(0),0.94*s,s0,s1);ctx.lineWidth=6;ctx.strokeStyle=CATS[c][1];ctx.stroke();
+  }
+  // people
+  const dr=Math.max(0.6,dotW()*s),lab=dr>=8;
+  const inside=Math.round(N*ang/360);
+  for(let i=0;i<N;i++){
+    const a=a0+(i+.5)/N*2*Math.PI,r=RR;
+    const x=X(r*Math.cos(a)),y=Y(r*Math.sin(a));
+    if(x<-dr||y<-dr||x>size+dr||y>size+dr)continue;
+    const on=i<inside;
+    ctx.beginPath();ctx.arc(x,y,dr,0,7);
+    ctx.globalAlpha=on?1:0.3;ctx.fillStyle=CATS[col[i]][1];ctx.fill();ctx.globalAlpha=1;
+    if(lab){ctx.fillStyle=on?'#1a1033':'#8f82b5';ctx.font='bold '+Math.min(dr*0.95,16)+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(i+1,x,y)}
+  }
+  // stage
+  ctx.beginPath();ctx.arc(X(0),Y(0),R0*s,0,7);ctx.fillStyle='#ff4d9d';ctx.fill();
+  if(R0*s>26){ctx.fillStyle='#fff';ctx.font='bold '+Math.min(R0*s*0.35,18)+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('STAGE',X(0),Y(0))}
+  // category labels
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 12px system-ui';ctx.lineJoin='round';
+  for(let c=0;c<6;c++){const d=cnt[c]/N*360;if(d<6)continue;
+    const m=a0+(st[c]+cnt[c]/2)/N*2*Math.PI,x=X(0.5*Math.cos(m)),y=Y(0.5*Math.sin(m));
+    if(x<0||y<0||x>size||y>size)continue;
+    const t1=CATS[c][0],t2=f1(d)+'°';
+    ctx.lineWidth=3;ctx.strokeStyle='#0a0618';ctx.fillStyle=CATS[c][1];
+    ctx.strokeText(t1,x,y-7);ctx.fillText(t1,x,y-7);ctx.strokeText(t2,x,y+7);ctx.fillText(t2,x,y+7);
+  }
+  // edges
+  ctx.lineWidth=2.5;
+  for(const [t,c] of [[0,'#ffffff'],[th,'#ff4d9d']]){
+    ctx.beginPath();ctx.moveTo(X(0),Y(0));ctx.lineTo(X(Math.cos(a0+t)),Y(Math.sin(a0+t)));ctx.strokeStyle=c;ctx.stroke();
+  }
+  // readouts
+  const exact=N*ang/360;
+  for(let c=0;c<7;c++){
+    $('p'+c).textContent=cnt[c];$('a'+c).innerHTML=f1(cnt[c]/N*360)+'°<br><small style="color:var(--mut);font-weight:400">'+f1(st[c]/N*360)+'°–'+f1((st[c]+cnt[c])/N*360)+'°</small>';
+    $('s'+c).textContent=Math.max(0,Math.min(st[c]+cnt[c],inside)-st[c]);
+  }
+  $('av').textContent=ang.toFixed(1).replace('.0','')+'°';
+  $('zv').textContent=zoom.toFixed(1)+'×';
+  $('cnt').textContent=inside.toLocaleString()+' / '+N.toLocaleString();
+  $('fr').textContent=(ang%360===0&&ang>0?'1':(ang/360).toFixed(3));
+  $('pc').textContent=(ang/360*100).toFixed(1)+'%';
+  $('wk').textContent=N+' × '+ang+' ÷ 360 = '+(Math.round(exact*100)/100);
+  $('pp').textContent=(360/N).toPrecision(3)+'°';
+}
+
+$('n').oninput=e=>{N=Math.max(1,Math.min(20000,+e.target.value||1));compute();draw()};
+$('a').oninput=e=>{ang=+e.target.value;draw()};
+$('z').oninput=e=>setZoom(Math.pow(MAXZ,e.target.value/100));
+document.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{N=+b.dataset.n;$('n').value=N;compute();draw()});
+document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{ang=+b.dataset.a;$('a').value=ang;draw()});
+$('reset').onclick=()=>{vx=vy=0;setZoom(1)};
+$('edge').onclick=()=>{
+  const a=-Math.PI/2+ang*Math.PI/180;vx=RR*Math.cos(a);vy=RR*Math.sin(a);
+  setZoom(Math.max(2,10/(base()*dotW())));
+};
+let drag=null;
+cv.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId)};
+cv.onpointerup=()=>drag=null;
+cv.onpointermove=e=>{if(!drag)return;const s=base()*zoom*cv.clientWidth/size;
+  vx-=(e.clientX-drag.x)/s;vy-=(e.clientY-drag.y)/s;drag={x:e.clientX,y:e.clientY};draw()};
+cv.addEventListener('wheel',e=>{e.preventDefault();setZoom(zoom*(e.deltaY<0?1.15:1/1.15))},{passive:false});
+function setMode(m){mode=m;$('mn').classList.toggle('on',m==='num');$('mf').classList.toggle('on',m==='frac');
+  $('hin').textContent=m==='num'?'Number of people':'Fraction of crowd';vals=vals.map(()=>'');rows();compute();draw()}
+$('mn').onclick=()=>setMode('num');$('mf').onclick=()=>setMode('frac');
+$('cl').onclick=()=>{vals=vals.map(()=>'');rows();compute();draw()};
+rows();compute();resize();
+</script>
+</body>
+</html>

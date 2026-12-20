@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Colour Lab: mixing by ratio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@500;700;800&display=swap">
+<style>
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#e9f0ec; --surface:#fbfdfb; --ink:#1b2b3a; --muted:#5a6b78; --line:#c9d6ce; --grid:#e3ebe6;
+  --glass-fill:rgba(255,255,255,.55); --glass-stroke:#8ea3b0; --tick:rgba(27,43,58,.4); --shadow:rgba(27,43,58,.14);
+  --good:#177a52; --warn:#a9500b; --focus:#2f6fed;
+  --display:Fredoka,"Trebuchet MS",system-ui,sans-serif;
+  --body:Nunito,"Segoe UI",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1820; --surface:#17232d; --ink:#e8eff3; --muted:#9aacb8; --line:#2a3a47; --grid:#1d2b36;
+    --glass-fill:rgba(255,255,255,.07); --glass-stroke:#7a91a0; --tick:rgba(232,239,243,.45); --shadow:rgba(0,0,0,.35);
+    --good:#4cc790; --warn:#f0a15a; --focus:#7aa7ff;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1820; --surface:#17232d; --ink:#e8eff3; --muted:#9aacb8; --line:#2a3a47; --grid:#1d2b36;
+  --glass-fill:rgba(255,255,255,.07); --glass-stroke:#7a91a0; --tick:rgba(232,239,243,.45); --shadow:rgba(0,0,0,.35);
+  --good:#4cc790; --warn:#f0a15a; --focus:#7aa7ff;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.45 var(--body)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+
+.top{max-width:1180px;margin:0 auto;padding:18px 20px 12px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}
+h1{margin:0;font:600 clamp(22px,3vw,30px)/1.1 var(--display);letter-spacing:.005em}
+.sub{margin:4px 0 0;color:var(--muted);font-size:15px}
+.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.lvl{font:700 14px var(--body);color:var(--muted);min-width:96px;text-align:center}
+button{font-family:var(--body)}
+.ghost{border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:8px 15px;font-weight:700;font-size:14px;cursor:pointer}
+.ghost:hover:not(:disabled){border-color:var(--ink)}
+.ghost:disabled{opacity:.4;cursor:not-allowed}
+.ghost.sq{width:38px;padding:8px 0;font-size:18px;line-height:1}
+
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px 28px;overflow-x:auto}
+.stage{position:relative;container-type:inline-size;width:100%;min-width:680px;aspect-ratio:1000/700;background:var(--surface);border:1.5px solid var(--line);border-radius:22px;overflow:hidden;box-shadow:0 10px 30px var(--shadow)}
+.stage>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+
+/* svg parts */
+.fx{transition:opacity .5s}
+.hide{opacity:0;pointer-events:none}
+.glass{fill:none;stroke:var(--glass-stroke);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.glass-fill{fill:var(--glass-fill)}
+.shine{fill:#fff;opacity:.4}
+.rim{fill:var(--glass-stroke)}
+.shadow{fill:var(--shadow)}
+.tick{stroke:var(--tick);stroke-width:1.5}
+.tick-t{fill:var(--muted);font:700 11px var(--body)}
+.ghost-outline{fill:none;stroke:var(--glass-stroke);stroke-width:3;stroke-dasharray:7 8;stroke-linecap:round}
+.ghost-t{fill:var(--muted);font:700 14px var(--body);text-anchor:middle}
+.rubber{fill:var(--ink)}
+.collar{fill:var(--muted)}
+.bottle-body{stroke:rgba(0,0,0,.28);stroke-width:2;stroke-linejoin:round}
+.blabel{fill:#fff;opacity:.92}
+.blabel-t{fill:#1b2b3a;font:800 10px var(--body);text-anchor:middle}
+.bottle{transform-box:fill-box;transform-origin:50% 100%}
+.bottle.sq{animation:sq .28s ease-out}
+@keyframes sq{40%{transform:scale(1.06,.86)}}
+.stream{fill:none;stroke-linecap:round}
+.rod{stroke:var(--ink);stroke-width:4;stroke-linecap:round}
+.rodtip{fill:var(--ink)}
+
+/* overlays */
+.ov{position:absolute;transform:translate(-50%,-50%);text-align:center}
+.fade{opacity:0;transition:opacity .5s;pointer-events:none}
+.fade.show{opacity:1;pointer-events:auto}
+#introTitle{font:600 max(20px,3.6cqw)/1.1 var(--display)}
+#introName{font:600 max(18px,3cqw)/1.1 var(--display);color:var(--muted)}
+#targetLabel{display:flex;flex-direction:column;gap:2px;font-size:max(12px,1.5cqw);color:var(--muted);width:16cqw}
+#targetLabel b{font:600 max(14px,2cqw)/1.15 var(--display);color:var(--ink)}
+.cap{font:700 max(12px,1.6cqw) var(--body);color:var(--muted);white-space:nowrap}
+.hint{font-size:max(12px,1.5cqw);color:var(--muted);white-space:nowrap}
+
+.recipe{position:absolute;left:3%;top:3.4%;width:57%;padding:1.3cqw 1.9cqw 1.4cqw;background:var(--surface);border:1.5px solid var(--line);border-radius:1.4cqw;box-shadow:0 .4cqw 1.6cqw var(--shadow)}
+.recipe .head{font:800 max(11px,1.35cqw) var(--body);color:var(--muted)}
+.recipe .chips{display:flex;align-items:center;gap:1.3cqw;font:600 max(20px,3.3cqw)/1.1 var(--display);margin:.3cqw 0 .5cqw}
+.chip{display:inline-flex;align-items:center;gap:.8cqw;opacity:0}
+.plusmark{opacity:0;color:var(--muted)}
+.recipe.show .c1{animation:pop .45s .1s both}
+.recipe.show .plusmark{animation:pop .4s .45s both}
+.recipe.show .c2{animation:pop .45s .75s both}
+@keyframes pop{from{opacity:0;transform:translateY(.8cqw) scale(.94)}to{opacity:1;transform:none}}
+.dot{width:2.7cqw;height:2.7cqw;min-width:20px;min-height:20px;border-radius:50%;border:.28cqw solid rgba(0,0,0,.2);flex:none}
+.recipe .ratio{font:700 max(14px,1.9cqw) var(--body)}
+.recipe .ratio b{font-family:var(--display);font-weight:600;font-size:1.1em}
+.recipe .task{margin-top:.3cqw;font-size:max(12px,1.45cqw);color:var(--muted)}
+
+.ctrl{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:.5cqw}
+.ctrl .nm{display:flex;align-items:center;gap:.7cqw;font:800 max(13px,1.7cqw) var(--body)}
+.ctrl .nm .dot{width:1.7cqw;height:1.7cqw;min-width:12px;min-height:12px;border-width:.2cqw}
+.ctrl .row{display:flex;align-items:center;gap:1.3cqw}
+.rnd{width:max(38px,5.2cqw);height:max(38px,5.2cqw);border-radius:50%;border:.26cqw solid var(--ink);background:var(--surface);color:var(--ink);font:600 max(20px,3cqw)/1 var(--display);cursor:pointer;display:grid;place-items:center;padding:0;transition:transform .1s}
+.rnd:active:not(:disabled){transform:scale(.92)}
+.rnd.plus{background:var(--ink);color:var(--surface)}
+.rnd:disabled{opacity:.28;cursor:not-allowed}
+.count{min-width:5.4cqw;text-align:center;font:600 max(24px,4.4cqw)/1 var(--display)}
+.fixed{display:none;font-size:max(11px,1.3cqw);color:var(--muted)}
+.ctrl.locked .rnd{visibility:hidden}
+.ctrl.locked .fixed{display:block}
+
+.mix{font:600 max(16px,2.3cqw)/1 var(--display);padding:1.15cqw 3.6cqw;border-radius:999px;border:0;background:var(--ink);color:var(--surface);cursor:pointer;transition:transform .1s}
+.mix:hover:not(:disabled){transform:translateY(-1px)}
+.mix:disabled{opacity:.3;cursor:not-allowed}
+
+.result{position:absolute;left:52%;top:41.4%;width:44%;padding:0 .5cqw}
+.pctrow{display:flex;align-items:baseline;gap:1cqw}
+.pct{font:600 max(44px,8.2cqw)/1 var(--display);font-variant-numeric:tabular-nums}
+.pcts{font:600 max(22px,3.6cqw) var(--display)}
+.pctl{color:var(--muted);font-size:max(13px,1.7cqw);margin-left:.4cqw}
+.meter{height:3cqw;min-height:20px;border-radius:2cqw;background:var(--glass-fill);border:.3cqw solid var(--glass-stroke);overflow:hidden;margin:1cqw 0 1.4cqw}
+.meter-fill{height:100%;width:0;border-radius:2cqw}
+.verdict{margin:0 0 .6cqw;font:600 max(20px,3cqw)/1.1 var(--display)}
+.verdict.good{color:var(--good)} .verdict.warn{color:var(--warn)}
+.explain .row{display:flex;justify-content:space-between;gap:1cqw;padding:.45cqw 0;border-top:1px solid var(--line);font-size:max(13px,1.65cqw)}
+.explain .row span{color:var(--muted)}
+.explain .row b{font-weight:800}
+.explain p{margin:.9cqw 0 0;font-size:max(13px,1.65cqw)}
+
+.btn2{font:600 max(15px,2cqw)/1 var(--display);padding:1cqw 2.6cqw;border-radius:999px;border:.26cqw solid var(--ink);background:var(--surface);color:var(--ink);cursor:pointer}
+.btn2.main{background:var(--ink);color:var(--surface)}
+#resBtns{display:flex;gap:1.2cqw;white-space:nowrap}
+
+dialog{border:1.5px solid var(--line);border-radius:18px;background:var(--surface);color:var(--ink);padding:22px 24px;width:min(92vw,470px)}
+dialog::backdrop{background:rgba(8,16,24,.55)}
+dialog h2{margin:0 0 4px;font:600 22px var(--display)}
+dialog .lead{margin:0 0 14px;color:var(--muted);font-size:14px}
+.field{display:grid;grid-template-columns:1fr 92px;gap:10px;margin-bottom:12px}
+.field label,.wide label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:800;color:var(--muted)}
+.wide{margin-bottom:12px}
+select,input[type=number]{font:600 16px var(--body);padding:8px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+.err{min-height:20px;margin:0 0 10px;color:var(--warn);font-size:14px;font-weight:700}
+.dfoot{display:flex;justify-content:flex-end;gap:8px}
+.dfoot .ghost.main{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+
+@media (prefers-reduced-motion:reduce){
+  .recipe.show .chip,.recipe.show .plusmark{animation:none;opacity:1}
+  .fade,.fx{transition:none}
+  .bottle.sq{animation:none}
+}
+</style>
+</head>
+<body>
+<main>
+<header class="top">
+  <div>
+    <h1>Colour Lab: mixing by ratio</h1>
+    <p class="sub">Read the recipe, fill the tubes in the same ratio, then see how close your colour gets.</p>
+  </div>
+  <div class="tools">
+    <button class="ghost sq" id="btnPrev" aria-label="Previous colour">&#8249;</button>
+    <span class="lvl" id="lvl">Colour 1 of 6</span>
+    <button class="ghost sq" id="btnNext" aria-label="Next colour">&#8250;</button>
+    <button class="ghost" id="btnRecipe" aria-pressed="false">Hide recipe</button>
+    <button class="ghost" id="btnIntro">Skip intro</button>
+    <button class="ghost" id="btnCustom">Set your own recipe</button>
+  </div>
+</header>
+
+<div class="wrap">
+<section class="stage" id="stage" aria-label="Colour mixing simulator">
+  <svg id="scene" viewBox="0 0 1000 700" role="img" aria-label="Test tubes used to mix a colour"></svg>
+
+  <div class="ov fade" id="introTitle" style="left:50%;top:6.6%">Can you make this colour?</div>
+  <div class="ov fade" id="introName" style="left:50%;top:69.5%"></div>
+  <div class="ov fade" id="targetLabel" style="left:88%;top:33%"><span>Target colour</span><b id="tName"></b></div>
+
+  <div class="recipe fade" id="recipe">
+    <div class="head">Recipe</div>
+    <div class="chips">
+      <span class="chip c1"><i class="dot" id="dotA"></i><span><span id="nA"></span> <span id="lA"></span></span></span>
+      <span class="plusmark">+</span>
+      <span class="chip c2"><i class="dot" id="dotB"></i><span><span id="nB"></span> <span id="lB"></span></span></span>
+    </div>
+    <div class="ratio" id="ratioLine"></div>
+    <div class="task" id="taskLine"></div>
+  </div>
+
+  <div class="ctrl fade" id="ctrlA" style="left:23%;top:88.8%">
+    <div class="nm"><i class="dot" id="cdotA"></i><span id="cnameA"></span></div>
+    <div class="row">
+      <button class="rnd" id="minusA">&minus;</button>
+      <span class="count" id="cntA">0</span>
+      <button class="rnd plus" id="plusA">+</button>
+    </div>
+    <div class="fixed">Fixed amount</div>
+  </div>
+  <div class="ctrl fade" id="ctrlB" style="left:77%;top:88.8%">
+    <div class="nm"><i class="dot" id="cdotB"></i><span id="cnameB"></span></div>
+    <div class="row">
+      <button class="rnd" id="minusB">&minus;</button>
+      <span class="count" id="cntB">0</span>
+      <button class="rnd plus" id="plusB">+</button>
+    </div>
+    <div class="fixed">Fixed amount</div>
+  </div>
+  <div class="ov fade" id="mixWrap" style="left:50%;top:88.8%"><button class="mix" id="btnMix">Mix them</button></div>
+  <div class="ov fade hint" id="hint" style="left:50%;top:96.3%"></div>
+
+  <div class="ov fade cap" id="capMix" style="left:20%;top:82.4%">Your mixture</div>
+  <div class="ov fade cap" id="capTgt" style="left:36%;top:82.4%">Target</div>
+
+  <div class="result fade" id="result" aria-live="polite">
+    <div class="pctrow"><span class="pct" id="pct">0</span><span class="pcts">%</span><span class="pctl">similar to the target</span></div>
+    <div class="meter"><div class="meter-fill" id="meterFill"></div></div>
+    <h2 class="verdict" id="verdict"></h2>
+    <div class="explain" id="explain"></div>
+  </div>
+  <div class="ov fade" id="resBtns" style="left:74%;top:88.8%">
+    <button class="btn2" id="btnAgain">Try again</button>
+    <button class="btn2 main" id="btnNextLvl">Next colour</button>
+  </div>
+</section>
+</div>
+</main>
+
+<dialog id="dlg">
+  <h2>Set your own recipe</h2>
+  <p class="lead">Pick two colours and how many units of each. Students will need to match this ratio.</p>
+  <div class="field">
+    <label>Tube 1 colour<select id="dKa"><option value="red">Red</option><option value="blue">Blue</option><option value="yellow">Yellow</option></select></label>
+    <label>Units<input type="number" id="dNa" min="1" max="20" value="5"></label>
+  </div>
+  <div class="field">
+    <label>Tube 2 colour<select id="dKb"><option value="red">Red</option><option value="blue" selected>Blue</option><option value="yellow">Yellow</option></select></label>
+    <label>Units<input type="number" id="dNb" min="1" max="20" value="2"></label>
+  </div>
+  <div class="field">
+    <label>Head start<select id="dLock"><option value="">None: both tubes start empty</option><option value="a">Fill tube 1 for the students</option><option value="b">Fill tube 2 for the students</option></select></label>
+    <label>Units<input type="number" id="dLockN" min="1" max="20" value="10"></label>
+  </div>
+  <p class="err" id="dErr" role="alert"></p>
+  <div class="dfoot">
+    <button class="ghost" id="dCancel">Cancel</button>
+    <button class="ghost main" id="dUse">Use this recipe</button>
+  </div>
+</dialog>
+
+<script>
+(() => {
+'use strict';
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+const svg = $('scene');
+const el = (tag, attrs, parent) => {
+  const e = document.createElementNS(NS, tag);
+  for (const k in (attrs || {})) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+};
+
+/* ---------- timing helpers ---------- */
+const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+let fast = false;
+const spd = () => fast ? 14 : (reduce ? 5 : 1);
+const E = { io: t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3)/2, out: t => 1 - Math.pow(1 - t, 3), in: t => t*t, lin: t => t };
+function tween(ms, fn, ease = E.io) {
+  return new Promise(res => {
+    let elapsed = 0, last = performance.now();
+    const step = now => {
+      elapsed += Math.max(0, now - last) * spd(); last = now;
+      const t = Math.min(1, elapsed / ms);
+      fn(ease(t), t);
+      t < 1 ? requestAnimationFrame(step) : res();
+    };
+    requestAnimationFrame(step);
+  });
+}
+const sleep = ms => tween(ms, () => {}, E.lin);
+const ABORT = Symbol('abort');
+let recipeHidden = false;
+const S = { i: 0, cfg: null, counts: { a: 0, b: 0 }, phase: 'idle', run: 0, target: [0,0,0] };
+async function A(id, p) { await p; if (id !== S.run) throw ABORT; }
+
+/* ---------- colour model ---------- */
+const PAL = { red: [232,48,72], blue: [48,100,232], yellow: [252,214,36] };
+const CAP = { red: 'Red', blue: 'Blue', yellow: 'Yellow' };
+const rgb = c => `rgb(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])})`;
+const lerpC = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+// paint-style mixing: weighted geometric mean of the pigments, then a little saturation lift
+function mixRGB(ka, na, kb, nb) {
+  const tot = na + nb, ca = PAL[ka], cb = PAL[kb];
+  const g = [0,1,2].map(i => 255 * Math.exp((na*Math.log(ca[i]/255) + nb*Math.log(cb[i]/255)) / tot));
+  const L = .3*g[0] + .59*g[1] + .11*g[2];
+  return g.map(v => Math.max(0, Math.min(255, Math.round(L + (v - L) * 1.35))));
+}
+function lab(c) {
+  const [r,g,b] = c.map(v => { v /= 255; return v <= .04045 ? v/12.92 : Math.pow((v + .055)/1.055, 2.4); });
+  const x = (r*.4124 + g*.3576 + b*.1805)/.95047, y = r*.2126 + g*.7152 + b*.0722, z = (r*.0193 + g*.1192 + b*.9505)/1.08883;
+  const f = t => t > .008856 ? Math.cbrt(t) : 7.787*t + 16/116;
+  return [116*f(y) - 16, 500*(f(x) - f(y)), 200*(f(y) - f(z))];
+}
+const deltaE = (a, b) => { const p = lab(a), q = lab(b); return Math.hypot(p[0]-q[0], p[1]-q[1], p[2]-q[2]); };
+const gcd = (x, y) => y ? gcd(y, x % y) : x;
+const MAXU = 20, STEP = 1;
+const fmt = v => (Math.round(v*2)%2===0) ? String(Math.round(v)) : v.toFixed(1);
+function reduceRatio(a, b) { const A = Math.round(a*2), B = Math.round(b*2), g = gcd(A, B) || 1; return [A/g, B/g]; }
+
+/* ---------- recipes ---------- */
+const LEVELS = [
+  { name: 'Reddish purple', a: { k: 'red', n: 5 },    b: { k: 'blue', n: 2 } },
+  { name: 'Orange',         a: { k: 'red', n: 1 },    b: { k: 'yellow', n: 2 } },
+  { name: 'Leaf green',     a: { k: 'yellow', n: 3 }, b: { k: 'blue', n: 2 } },
+  { name: 'Blue-violet',    a: { k: 'red', n: 2 },    b: { k: 'blue', n: 5 } },
+  { name: 'Tomato red',     a: { k: 'red', n: 3 },    b: { k: 'yellow', n: 1 } },
+  { name: 'Violet',         a: { k: 'red', n: 4 },    b: { k: 'blue', n: 6 } }
+];
+
+/* ---------- scene geometry ---------- */
+const W = 64, H = 260, R = 32, Hu = H - 46, BOT = H - 3;
+const POS = {
+  centre: { x: 460, y: 112, s: 1.25, rot: 0 },
+  parked: { x: 861, y: 38,  s: .6,   rot: 0 },
+  A:      { x: 198, y: 290, s: 1, rot: 0 },
+  B:      { x: 738, y: 290, s: 1, rot: 0 },
+  mix:    { x: 468, y: 290, s: 1, rot: 0 },
+  mixRes: { x: 168, y: 290, s: 1, rot: 0 },
+  tgtRes: { x: 328, y: 290, s: 1, rot: 0 },
+  pourA:  { x: 459, y: 230, s: 1, rot: 95 },
+  pourB:  { x: 477, y: 230, s: 1, rot: -95 }
+};
+const lerpPose = (p, q, t) => ({ x: p.x + (q.x-p.x)*t, y: p.y + (q.y-p.y)*t, s: p.s + (q.s-p.s)*t, rot: p.rot + (q.rot-p.rot)*t });
+const lip = (p, side) => { const r = p.rot*Math.PI/180; return [p.x + 32*p.s + side*32*p.s*Math.cos(r), p.y + side*32*p.s*Math.sin(r)]; };
+
+const defs = el('defs', {}, svg);
+const pat = el('pattern', { id: 'grid', width: 25, height: 25, patternUnits: 'userSpaceOnUse' }, defs);
+el('path', { d: 'M25 0H0V25', fill: 'none', style: 'stroke:var(--grid);stroke-width:1' }, pat);
+el('rect', { x: 0, y: 0, width: 1000, height: 700, fill: 'url(#grid)' }, svg);
+const ghostG = el('g', { class: 'fx hide' }, svg);
+const tubesG = el('g', {}, svg);
+const bottlesG = el('g', {}, svg);
+const streamG = el('g', {}, svg);
+const dropsG = el('g', {}, svg);
+const fxG = el('g', {}, svg);
+
+/* ---------- test tube ---------- */
+let uid = 0;
+const tubes = [];
+function makeTube(parent, o = {}) {
+  const cap = o.cap || MAXU, id = 'tb' + (uid++);
+  const g = el('g', { class: 'fx hide' }, parent);
+  const d = el('defs', {}, g);
+  el('path', { d: `M3,-2 L3,${H-R} A${R-3},${R-3} 0 0 0 ${W-3},${H-R} L${W-3},-2 Z` }, el('clipPath', { id: id + 'c' }, d));
+  const fr = el('rect', { x: -500, y: 0, width: 1100, height: 1400 }, el('clipPath', { id: id + 'f' }, d));
+  const outline = `M0,0 L0,${H-R} A${R},${R} 0 0 0 ${W},${H-R} L${W},0`;
+  el('ellipse', { cx: 32, cy: H + 7, rx: 38, ry: 6, class: 'shadow' }, g);
+  el('path', { d: outline, class: 'glass-fill' }, g);
+  const flo = el('g', { 'clip-path': `url(#${id}c)` }, g);
+  const liq = el('g', { 'clip-path': `url(#${id}f)` }, flo);
+  const liqIn = el('g', {}, liq);
+  if (o.ticks !== false) {
+    const te = o.tickEvery || 1, le = o.labelEvery || 2;
+    for (let k = te; k <= cap; k += te) {
+      const y = BOT - k/cap*Hu, major = k % le === 0;
+      el('line', { x1: 3, x2: 3 + (major ? 15 : 8), y1: y, y2: y, class: 'tick' }, g);
+      if (major) { const t = el('text', { x: W + 8, y: y + 4, class: 'tick-t' }, g); t.textContent = k; }
+    }
+  }
+  el('path', { d: outline, class: 'glass' }, g);
+  el('rect', { x: 9, y: 22, width: 6, height: H - 96, rx: 3, class: 'shine' }, g);
+  el('rect', { x: -5, y: -5, width: W + 10, height: 9, rx: 4.5, class: 'rim' }, g);
+  const fx = el('g', {}, g);
+
+  const T = { g, fx, pose: { x: 0, y: 0, s: 1, rot: 0 }, layers: [] };
+  T.setPose = p => {
+    Object.assign(T.pose, p);
+    g.setAttribute('transform', `translate(${T.pose.x} ${T.pose.y}) scale(${T.pose.s}) rotate(${T.pose.rot} 32 0)`);
+    T.render();
+  };
+  T.setLayers = list => {
+    liqIn.replaceChildren();
+    T.layers = list.map(l => ({ c: l.c, cur: l.f, tgt: l.f, r: el('rect', { x: -300, width: 664, y: BOT, height: 1400, fill: rgb(l.c) }, liqIn) }));
+    T.render();
+  };
+  T.recolor = (i, c) => { T.layers[i].c = c; T.layers[i].r.setAttribute('fill', rgb(c)); };
+  T.render = () => {
+    let cum = 0; const tops = [];
+    T.layers.forEach(l => { cum += l.cur; tops.push(BOT - cum*Hu); });
+    const ys = BOT - cum*Hu;
+    fr.setAttribute('y', ys - 1);
+    liqIn.setAttribute('transform', `rotate(${-T.pose.rot} 32 ${ys})`);
+    T.layers.forEach((l, i) => {
+      l.r.setAttribute('y', tops[i]);
+      l.r.setAttribute('height', i === 0 ? 1400 : Math.max(0, l.cur*Hu) + .6);
+    });
+  };
+  T.tick = dt => {
+    const k = 1 - Math.exp(-dt*6*spd()); let ch = false;
+    T.layers.forEach(l => {
+      const df = l.tgt - l.cur;
+      if (Math.abs(df) > .0004) { l.cur += df*k; ch = true; } else if (df !== 0) { l.cur = l.tgt; ch = true; }
+    });
+    if (ch) T.render();
+  };
+  tubes.push(T);
+  return T;
+}
+
+const tTarget = makeTube(tubesG, { ticks: false });
+const tA = makeTube(tubesG, { cap: MAXU, tickEvery: 1, labelEvery: 5 });
+const tB = makeTube(tubesG, { cap: MAXU, tickEvery: 1, labelEvery: 5 });
+const tMix = makeTube(tubesG, { cap: MAXU*2, tickEvery: 2, labelEvery: 10 });
+const TUBE = { a: tA, b: tB };
+
+/* ghost mixing tube */
+ghostG.setAttribute('transform', `translate(${POS.mix.x} ${POS.mix.y})`);
+el('path', { d: `M0,0 L0,${H-R} A${R},${R} 0 0 0 ${W},${H-R} L${W},0`, class: 'ghost-outline' }, ghostG);
+el('text', { x: 32, y: -14, class: 'ghost-t' }, ghostG).textContent = 'mixing tube';
+
+/* dropper bottles */
+function makeBottle(x) {
+  const outer = el('g', { class: 'fx hide', transform: `translate(${x} 252)` }, bottlesG);
+  const inner = el('g', { class: 'bottle' }, outer);
+  el('rect', { x: -10, y: -92, width: 20, height: 28, rx: 10, class: 'rubber' }, inner);
+  el('rect', { x: -15, y: -68, width: 30, height: 8, rx: 3, class: 'collar' }, inner);
+  const body = el('rect', { x: -26, y: -62, width: 52, height: 46, rx: 12, class: 'bottle-body' }, inner);
+  const tip = el('path', { d: 'M-11,-18 L-4,0 L4,0 L11,-18 Z', class: 'bottle-body' }, inner);
+  el('rect', { x: -19, y: -52, width: 38, height: 20, rx: 4, class: 'blabel' }, inner);
+  const txt = el('text', { x: 0, y: -38, class: 'blabel-t' }, inner);
+  return { outer, inner, setup(c, name) { body.style.fill = rgb(c); tip.style.fill = rgb(c); txt.textContent = name; } };
+}
+const bA = makeBottle(230), bB = makeBottle(770);
+const BOTTLE = { a: bA, b: bB };
+
+/* pour streams */
+const sA = el('path', { class: 'stream', d: 'M0 0' }, streamG);
+const sB = el('path', { class: 'stream', d: 'M0 0' }, streamG);
+function setStream(p, from, toX, toY, w, on) {
+  p.style.opacity = on ? 1 : 0;
+  if (!on) return;
+  const [x, y] = from;
+  p.setAttribute('d', `M${x},${y} Q${x + (toX - x)*.2},${y + (toY - y)*.65} ${toX},${toY}`);
+  p.setAttribute('stroke-width', w);
+}
+
+/* drops */
+function spawnDrop(k, done) {
+  const c = PAL[S.cfg[k].k], x = k === 'a' ? 230 : 770, y0 = 258;
+  const yLand = TUBE[k].pose.y + BOT - (S.counts[k]/MAXU)*Hu;
+  const d = el('path', { d: 'M0,-9 C6,-1 8,4 0,8 C-8,4 -6,-1 0,-9 Z', fill: rgb(c), transform: `translate(${x} ${y0})` }, dropsG);
+  tween(260, e => d.setAttribute('transform', `translate(${x} ${y0 + (yLand - y0)*e})`), E.in).then(() => {
+    d.remove(); done();
+    const ring = el('ellipse', { cx: x, cy: yLand, rx: 4, ry: 1.5, fill: 'none', stroke: rgb(c), 'stroke-width': 2 }, dropsG);
+    tween(300, e => { ring.setAttribute('rx', 4 + 16*e); ring.setAttribute('ry', 1.5 + 4*e); ring.style.opacity = 1 - e; }, E.out).then(() => ring.remove());
+  });
+}
+
+/* ---------- visibility ---------- */
+const vis = (e, on) => e.classList.contains('fade') ? e.classList.toggle('show', on) : e.classList.toggle('hide', !on);
+const HTML_OVERLAYS = ['introTitle','introName','targetLabel','recipe','ctrlA','ctrlB','mixWrap','hint','capMix','capTgt','result','resBtns'];
+function hideEverything() {
+  [tTarget, tA, tB, tMix].forEach(t => vis(t.g, false));
+  [ghostG, bA.outer, bB.outer].forEach(e => vis(e, false));
+  HTML_OVERLAYS.forEach(k => vis($(k), false));
+  setStream(sA, [0,0], 0, 0, 0, false); setStream(sB, [0,0], 0, 0, 0, false);
+  fxG.replaceChildren(); tMix.fx.replaceChildren(); dropsG.replaceChildren();
+}
+
+/* ---------- level setup ---------- */
+function presetCfg(i) { const L = LEVELS[i]; return { name: L.name, a: { ...L.a }, b: { ...L.b }, lock: null }; }
+function updateHeader() {
+  $('lvl').textContent = S.i >= 0 ? `Colour ${S.i + 1} of ${LEVELS.length}` : 'Your own recipe';
+}
+function setPhase(p) {
+  S.phase = p;
+  $('btnIntro').textContent = p === 'intro' ? 'Skip intro' : 'Replay intro';
+  $('btnIntro').disabled = p === 'busy';
+}
+function configure(cfg, idx) {
+  S.cfg = cfg; S.i = idx; S.last = null;
+  const ca = PAL[cfg.a.k], cb = PAL[cfg.b.k];
+  S.target = mixRGB(cfg.a.k, cfg.a.n, cfg.b.k, cfg.b.n);
+  S.counts = { a: 0, b: 0 };
+  if (cfg.lock) S.counts[cfg.lock.t] = cfg.lock.n;
+  hideEverything();
+  tTarget.setLayers([{ c: S.target, f: 0 }]); tTarget.setPose(POS.centre);
+  resetBuildTubes();
+  tMix.setLayers([{ c: ca, f: 0 }, { c: cb, f: 0 }]); tMix.setPose(POS.mix);
+  bA.setup(ca, CAP[cfg.a.k]); bB.setup(cb, CAP[cfg.b.k]);
+  const la = cfg.a.k, lb = cfg.b.k;
+  $('dotA').style.background = rgb(ca); $('dotB').style.background = rgb(cb);
+  $('cdotA').style.background = rgb(ca); $('cdotB').style.background = rgb(cb);
+  $('nA').textContent = cfg.a.n; $('nB').textContent = cfg.b.n;
+  $('lA').textContent = la; $('lB').textContent = lb;
+  $('cnameA').textContent = CAP[la]; $('cnameB').textContent = CAP[lb];
+  $('plusA').setAttribute('aria-label', 'Add one unit of ' + la); $('minusA').setAttribute('aria-label', 'Remove one unit of ' + la);
+  $('plusB').setAttribute('aria-label', 'Add one unit of ' + lb); $('minusB').setAttribute('aria-label', 'Remove one unit of ' + lb);
+  $('ratioLine').innerHTML = `${la} : ${lb} = <b>${cfg.a.n} : ${cfg.b.n}</b>`;
+  if (cfg.lock) {
+    const lk = cfg[cfg.lock.t].k, other = cfg.lock.t === 'a' ? lb : la;
+    $('taskLine').textContent = `The ${lk} tube already has ${cfg.lock.n} units. How much ${other} keeps the ratio the same?`;
+  } else {
+    $('taskLine').textContent = 'Put each colour in its own tube in this ratio, then press Mix.';
+  }
+  $('tName').textContent = cfg.name;
+  $('meterFill').style.width = '0'; $('pct').textContent = '0';
+  updateHeader();
+}
+function resetBuildTubes() {
+  const cfg = S.cfg;
+  tA.setLayers([{ c: PAL[cfg.a.k], f: 0 }]); tB.setLayers([{ c: PAL[cfg.b.k], f: 0 }]);
+  tA.setPose(POS.A); tB.setPose(POS.B);
+  ['a','b'].forEach(k => { TUBE[k].layers[0].tgt = S.counts[k]/MAXU; });
+}
+
+/* ---------- build phase ---------- */
+function refresh() {
+  const { a, b } = S.counts, L = S.cfg.lock;
+  $('cntA').textContent = fmt(a); $('cntB').textContent = fmt(b);
+  $('minusA').disabled = a <= 0; $('plusA').disabled = a >= MAXU;
+  $('minusB').disabled = b <= 0; $('plusB').disabled = b >= MAXU;
+  $('ctrlA').classList.toggle('locked', !!(L && L.t === 'a'));
+  $('ctrlB').classList.toggle('locked', !!(L && L.t === 'b'));
+  $('btnMix').disabled = !(a > 0 && b > 0);
+  $('hint').textContent = (a > 0 && b > 0) ? 'Ready? Press Mix to pour both tubes together.'
+    : (a === 0 && b === 0 ? 'Add some of each colour first.' : 'Both colours are needed in the mix.');
+}
+function revealBuild() {
+  resetBuildTubes();
+  [tA.g, tB.g, ghostG, bA.outer, bB.outer].forEach(e => vis(e, true));
+  ['ctrlA','ctrlB','mixWrap','hint'].forEach(k => vis($(k), true));
+  refresh();
+}
+function add(k, d) {
+  if (S.phase !== 'build') return;
+  const L = S.cfg.lock; if (L && L.t === k) return;
+  const n = S.counts[k] + d; if (n < 0 || n > MAXU) return;
+  S.counts[k] = n; refresh();
+  if (d > 0) {
+    const b = BOTTLE[k].inner; b.classList.remove('sq'); void b.getBoundingClientRect(); b.classList.add('sq');
+    spawnDrop(k, () => { if (S.phase === 'build') TUBE[k].layers[0].tgt = S.counts[k]/MAXU; });
+  } else {
+    TUBE[k].layers[0].tgt = n/MAXU;
+  }
+}
+
+/* ---------- intro ---------- */
+async function runIntro(id) {
+  fast = false; setPhase('intro');
+  const cfg = S.cfg;
+  vis(tTarget.g, true); vis($('introTitle'), true);
+  await A(id, sleep(500));
+  tTarget.layers[0].tgt = .72;
+  await A(id, sleep(1900));
+  $('introName').textContent = cfg.name; vis($('introName'), true);
+  await A(id, sleep(1700));
+  vis($('introTitle'), false); vis($('introName'), false);
+  await A(id, tween(1000, e => tTarget.setPose(lerpPose(POS.centre, POS.parked, e))));
+  vis($('targetLabel'), true);
+  await A(id, sleep(350));
+  vis($('recipe'), !recipeHidden);
+  await A(id, sleep(1900));
+  fast = false; revealBuild(); setPhase('build');
+}
+async function start(cfg, idx) {
+  const id = ++S.run;
+  configure(cfg, idx);
+  try { await runIntro(id); } catch (e) { if (e !== ABORT) throw e; }
+}
+
+/* ---------- mixing ---------- */
+function score(a, b, final) {
+  const { a: ra, b: rb } = S.cfg, eq = a * rb.n === b * ra.n;
+  const s = eq ? 100 : Math.min(99, Math.round(100 * Math.exp(-deltaE(final, S.target)/40)));
+  return { eq, s };
+}
+function explain(a, b, eq, s) {
+  S.lastRes = { a, b, eq, s };
+  const cfg = S.cfg, p = cfg.a.n, q = cfg.b.n, A_ = cfg.a.k, B_ = cfg.b.k;
+  const [ra, rb] = reduceRatio(a, b);
+  const tooMuchB = a * q < b * p;           // true: too much B / too little A
+  const more = tooMuchB ? A_ : B_, less = tooMuchB ? B_ : A_;
+  let msg;
+  if (recipeHidden) {
+    if (eq) msg = `Your ratio ${fmt(a)} : ${fmt(b)} simplifies to ${ra} : ${rb}, and that matches the recipe.`;
+    else msg = `Too much ${less} and too little ${more}. Try adding more ${more} or using less ${less}.`;
+  } else if (eq && a === p && b === q) msg = 'You used the recipe exactly.';
+  else if (eq) msg = `${fmt(a)} : ${fmt(b)} and ${p} : ${q} are equivalent ratios. Both simplify to ${ra} : ${rb}, so the colour is identical.`;
+  else msg = `Too much ${less} and too little ${more}. The recipe uses ${p} ${A_} for every ${q} ${B_}.`;
+  $('explain').innerHTML =
+    (recipeHidden ? '' : `<div class="row"><span>Recipe</span><b>${p} ${A_} : ${q} ${B_}</b></div>`) +
+    `<div class="row"><span>Yours</span><b>${fmt(a)} ${A_} : ${fmt(b)} ${B_}</b></div>` +
+    `<p>${msg}</p>`;
+  const v = $('verdict');
+  const [txt, cls] = eq ? ['Perfect match!', 'good'] : s >= 90 ? ['So close!', 'good'] : s >= 70 ? ['Getting warmer', 'warn'] : s >= 40 ? ['Not quite yet', 'warn'] : ['Far from the target', 'warn'];
+  v.textContent = txt; v.className = 'verdict ' + cls;
+}
+function confetti(cx, cy, colors) {
+  for (let i = 0; i < 30; i++) {
+    const c = el('circle', { r: 3 + Math.random()*3, fill: rgb(colors[i % colors.length]) }, fxG);
+    const ang = -Math.PI/2 + (Math.random() - .5)*2.4, v = 160 + Math.random()*220;
+    const vx = Math.cos(ang)*v, vy = Math.sin(ang)*v;
+    tween(1500 + Math.random()*400, (e, t) => {
+      c.setAttribute('cx', cx + vx*t); c.setAttribute('cy', cy + vy*t + 420*t*t); c.style.opacity = 1 - e*e;
+    }, E.lin).then(() => c.remove());
+  }
+}
+async function mixSeq(id, a, b) {
+  const cfg = S.cfg, ca = PAL[cfg.a.k], cb = PAL[cfg.b.k], total = a + b;
+  const final = mixRGB(cfg.a.k, a, cfg.b.k, b);
+  ['ctrlA','ctrlB','mixWrap','hint'].forEach(k => vis($(k), false));
+  [bA.outer, bB.outer, ghostG].forEach(e => vis(e, false));
+  tMix.setLayers([{ c: ca, f: 0 }, { c: cb, f: 0 }]); tMix.setPose(POS.mix); vis(tMix.g, true);
+  await A(id, sleep(450));
+
+  await A(id, tween(1100, e => { tA.setPose(lerpPose(POS.A, POS.pourA, e)); tB.setPose(lerpPose(POS.B, POS.pourB, e)); }));
+
+  const wA = 3 + a/MAXU*5, wB = 3 + b/MAXU*5;
+  await A(id, tween(1900, p => {
+    tA.layers[0].cur = tA.layers[0].tgt = (a/MAXU)*(1 - p);
+    tB.layers[0].cur = tB.layers[0].tgt = (b/MAXU)*(1 - p);
+    tMix.layers[0].cur = tMix.layers[0].tgt = (a/(MAXU*2))*p;
+    tMix.layers[1].cur = tMix.layers[1].tgt = (b/(MAXU*2))*p;
+    tA.render(); tB.render(); tMix.render();
+    const sy = POS.mix.y + BOT - (tMix.layers[0].cur + tMix.layers[1].cur)*Hu, on = p > .01 && p < .985;
+    sA.style.stroke = rgb(ca); sB.style.stroke = rgb(cb);
+    setStream(sA, lip(tA.pose, 1), 494, sy, wA, on);
+    setStream(sB, lip(tB.pose, -1), 506, sy, wB, on);
+  }, E.lin));
+  setStream(sA, [0,0], 0, 0, 0, false); setStream(sB, [0,0], 0, 0, 0, false);
+  vis(tA.g, false); vis(tB.g, false);
+  await A(id, sleep(450));
+
+  // stir
+  const rod = el('line', { class: 'rod' }, tMix.fx), tip = el('circle', { r: 6, class: 'rodtip' }, tMix.fx);
+  const bubbles = Array.from({ length: 9 }, () => ({ x: 12 + Math.random()*40, ph: Math.random(), sp: .6 + Math.random()*.9, r: 2 + Math.random()*2.5,
+    c: el('circle', { fill: '#fff', opacity: .55 }, tMix.fx) }));
+  const ys = BOT - (total/(MAXU*2))*Hu;
+  await A(id, tween(2100, (e, t) => {
+    const th = t*Math.PI*2*3.5;
+    const x1 = 32 + 18*Math.sin(th), x2 = 32 + 13*Math.sin(th + 1.3), y2 = Math.min(BOT - 16, ys + 30);
+    rod.setAttribute('x1', x1); rod.setAttribute('y1', -70); rod.setAttribute('x2', x2); rod.setAttribute('y2', y2);
+    tip.setAttribute('cx', x2); tip.setAttribute('cy', y2);
+    tMix.recolor(0, lerpC(ca, final, e)); tMix.recolor(1, lerpC(cb, final, e));
+    bubbles.forEach(bb => {
+      const u = (t*bb.sp*2 + bb.ph) % 1;
+      bb.c.setAttribute('cx', bb.x + 5*Math.sin(u*9)); bb.c.setAttribute('cy', BOT - 8 - u*(BOT - 8 - ys - 4)); bb.c.setAttribute('r', bb.r);
+      bb.c.style.opacity = Math.min(.6, u*4, (1 - u)*4);
+    });
+  }, E.lin));
+  tMix.fx.replaceChildren();
+
+  // compare with the target
+  const { eq, s } = score(a, b, final);
+  vis($('targetLabel'), false);
+  tTarget.layers[0].tgt = total/(MAXU*2);
+  await A(id, Promise.all([
+    tween(1000, e => tMix.setPose(lerpPose(POS.mix, POS.mixRes, e))),
+    tween(1100, e => tTarget.setPose(lerpPose(POS.parked, POS.tgtRes, e)))
+  ]));
+  vis($('capMix'), true); vis($('capTgt'), true);
+  await A(id, sleep(500));
+  explain(a, b, eq, s);
+  $('meterFill').style.background = rgb(final);
+  vis($('result'), true);
+  await A(id, tween(1800, e => { const v = s*e; $('pct').textContent = Math.round(v); $('meterFill').style.width = v + '%'; }, E.out));
+  $('pct').textContent = s; $('meterFill').style.width = s + '%';
+  if (eq) confetti(770, 330, [ca, cb, S.target, [255,255,255]]);
+  const last = S.i < 0 ? 'Try a preset colour' : (S.i === LEVELS.length - 1 ? 'Start again' : 'Next colour');
+  $('btnNextLvl').textContent = last;
+  vis($('resBtns'), true);
+  setPhase('result');
+}
+async function runMix() {
+  if (S.phase !== 'build') return;
+  const { a, b } = S.counts; if (!(a > 0 && b > 0)) return;
+  const id = ++S.run; setPhase('busy');
+  try { await mixSeq(id, a, b); } catch (e) { if (e !== ABORT) throw e; }
+}
+
+/* ---------- try again (keeps the target, skips the intro) ---------- */
+async function retry() {
+  if (S.phase !== 'result') return;
+  const id = ++S.run; setPhase('busy');
+  try {
+    ['result','resBtns','capMix','capTgt'].forEach(k => vis($(k), false));
+    S.last = null; vis(tMix.g, false);
+    S.counts = { a: 0, b: 0 }; if (S.cfg.lock) S.counts[S.cfg.lock.t] = S.cfg.lock.n;
+    tTarget.layers[0].tgt = .72;
+    await A(id, tween(900, e => tTarget.setPose(lerpPose(POS.tgtRes, POS.parked, e))));
+    vis($('targetLabel'), true);
+    const cfg = S.cfg;
+    tMix.setLayers([{ c: PAL[cfg.a.k], f: 0 }, { c: PAL[cfg.b.k], f: 0 }]); tMix.setPose(POS.mix);
+    revealBuild(); setPhase('build');
+  } catch (e) { if (e !== ABORT) throw e; }
+}
+
+/* ---------- wiring ---------- */
+$('plusA').onclick = () => add('a', STEP); $('minusA').onclick = () => add('a', -STEP);
+$('plusB').onclick = () => add('b', STEP); $('minusB').onclick = () => add('b', -STEP);
+$('btnRecipe').onclick = () => {
+  recipeHidden = !recipeHidden;
+  $('btnRecipe').textContent = recipeHidden ? 'Show recipe' : 'Hide recipe';
+  $('btnRecipe').setAttribute('aria-pressed', recipeHidden);
+  if (S.phase === 'result' && S.last) explain(S.last.a, S.last.b, S.last.eq, S.last.s);
+  if (S.phase !== 'intro' || $('targetLabel').classList.contains('show')) vis($('recipe'), !recipeHidden);
+  if (S.phase === 'result' && S.lastRes) explain(S.lastRes.a, S.lastRes.b, S.lastRes.eq, S.lastRes.s);
+};
+$('btnMix').onclick = runMix;
+$('btnAgain').onclick = retry;
+$('btnNextLvl').onclick = () => start(presetCfg(S.i < 0 ? 0 : (S.i + 1) % LEVELS.length), S.i < 0 ? 0 : (S.i + 1) % LEVELS.length);
+const go = d => { const n = (S.i < 0 ? 0 : (S.i + d + LEVELS.length) % LEVELS.length); start(presetCfg(n), n); };
+$('btnPrev').onclick = () => go(-1); $('btnNext').onclick = () => go(1);
+$('btnIntro').onclick = () => { if (S.phase === 'intro') fast = true; else if (S.phase !== 'busy') start(S.cfg, S.i); };
+
+const dlg = $('dlg');
+$('btnCustom').onclick = () => { $('dErr').textContent = ''; dlg.showModal ? dlg.showModal() : dlg.setAttribute('open', ''); };
+$('dCancel').onclick = () => dlg.close();
+$('dUse').onclick = () => {
+  const ka = $('dKa').value, kb = $('dKb').value, na = parseInt($('dNa').value, 10), nb = parseInt($('dNb').value, 10);
+  const lk = $('dLock').value, ln = parseInt($('dLockN').value, 10), err = $('dErr');
+  if (ka === kb) { err.textContent = 'Pick two different colours.'; return; }
+  if (!(na >= 1 && na <= 20 && nb >= 1 && nb <= 20)) { err.textContent = 'Use whole numbers from 1 to 20 for each tube.'; return; }
+  let lock = null;
+  if (lk) {
+    if (!(ln >= 1 && ln <= 20)) { err.textContent = 'The head start needs a whole number from 1 to 20.'; return; }
+    const need = lk === 'a' ? ln*nb/na : ln*na/nb;
+    if (!Number.isInteger(need) || need < 1 || need > 20) {
+      err.textContent = `With ${ln} units in tube ${lk === 'a' ? 1 : 2}, the other tube needs ${Math.round(need*100)/100}. Pick a head start that gives a whole number up to 20.`; return;
+    }
+    lock = { t: lk, n: ln };
+  }
+  dlg.close();
+  start({ name: 'Your custom colour', a: { k: ka, n: na }, b: { k: kb, n: nb }, lock }, -1);
+};
+
+let last = performance.now();
+(function loop(now) {
+  const dt = Math.min(.05, Math.max(0, (now - last)/1000)); last = now;
+  tubes.forEach(t => t.tick(dt));
+  requestAnimationFrame(loop);
+})(last);
+
+start(presetCfg(0), 0);
+})();
+</script>
+</body>
+</html>

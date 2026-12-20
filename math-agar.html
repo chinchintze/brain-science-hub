@@ -1,0 +1,89 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Math Agar</title>
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--tx:#1b2333;--bd:#d5dbe8;--ac:#2563eb;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10141f;--card:#1a2032;--tx:#e8ecf5;--bd:#2c3550}}
+:root[data-theme="dark"]{--bg:#10141f;--card:#1a2032;--tx:#e8ecf5;--bd:#2c3550}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}body{background:var(--bg);color:var(--tx);font-family:system-ui,sans-serif}
+#setup{max-width:640px;margin:0 auto;padding:16px}h1{margin:.2em 0}.m{opacity:.7;font-size:14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin:10px 0}
+.row{display:flex;gap:8px;align-items:center;margin:6px 0;flex-wrap:wrap}.w{flex:1;min-width:0}
+input:not([type=radio]),textarea{padding:8px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit;width:100%;box-sizing:border-box}
+button{padding:8px 12px;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--tx);font:inherit;cursor:pointer}
+button.p{background:var(--ac);color:#fff;border:0;font-size:18px;padding:12px 20px}button:disabled{opacity:.4}
+#game{position:fixed;inset:0;background:#cfd8dc}canvas{display:block;touch-action:none}
+.h{position:absolute;color:#fff;background:rgba(20,30,50,.75);border-radius:10px;padding:6px 12px;font-weight:700;pointer-events:none}
+#q{top:calc(env(safe-area-inset-top,0px) + 8px);left:50%;transform:translateX(-50%);font-size:clamp(18px,3vw,30px);text-align:center;max-width:70vw}
+#tm{top:calc(env(safe-area-inset-top,0px) + 8px);left:8px;font-size:22px}#sc{top:calc(env(safe-area-inset-top,0px) + 8px);right:8px;font-size:22px}
+#bs{top:calc(env(safe-area-inset-top,0px) + 56px);left:8px;font-size:18px}
+#fb{top:35%;left:50%;transform:translateX(-50%);font-size:32px;background:none;color:#16a34a;text-shadow:0 2px 4px #0006}
+#end{position:absolute;inset:0;background:rgba(0,0,0,.65);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#fff;text-align:center;padding:16px}
+</style></head><body>
+<div id="setup"><h1>🟢 Math Agar</h1><p class="m">Set up to 20 questions (4–6 options each, tick the correct one). Changes save automatically in this browser. Set the game time below.</p>
+<div class="row">Set all questions to <input type="number" id="allp" value="10" min="1" max="50" style="width:70px"> points <button id="setall">Apply to all</button></div><div id="list"></div>
+<div class="row"><button id="addq">+ Add question <span id="cnt"></span></button></div>
+<div class="card"><b>Backup / share questions</b><div class="row"><button id="exp">Export</button><button id="imp">Import</button></div><textarea id="io" rows="3" placeholder="Export text appears here. Paste saved text here and press Import."></textarea></div>
+<label class="row">⏱ Game time (minutes): <input type="number" id="tmin" value="10" min="0.5" max="120" step="0.5" style="width:90px"></label><label class="row"><input type="checkbox" id="hun" checked style="width:auto"> Hunter cell (a big cell that chases you)</label><label class="row"><input type="checkbox" id="ord" checked style="width:auto"> Play questions in order (untick for random)</label><p id="msg" style="color:#dc2626"></p><button class="p" id="play">▶ Start game</button></div>
+<div id="game" hidden><canvas id="cv"></canvas><div class="h" id="q"></div><div class="h" id="tm"></div><div class="h" id="sc"></div><div class="h" id="bs"></div><div class="h" id="fb"></div>
+<div id="end" hidden><h1 id="etitle"></h1><p id="estat"></p><div class="row"><button class="p" id="again">Play again</button><button class="p" id="edit">Edit questions</button></div></div></div>
+<script>
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+const K='mathagar_qs';
+let Q=[{q:'7 × 8 = ?',o:['54','56','58','64'],a:1},{q:'What is 25% of 80?',o:['15','20','25','40'],a:1},{q:'12 + 15 = ?',o:['25','26','27','28'],a:2}];
+try{const s=JSON.parse(localStorage.getItem(K));if(Array.isArray(s)&&s.length)Q=s}catch(e){}
+Q.forEach(x=>{if(!x.p)x.p=10});const save=()=>{try{localStorage.setItem(K,JSON.stringify(Q))}catch(e){}},msg=t=>$('msg').textContent=t;
+function render(){$('list').innerHTML=Q.map((x,i)=>`<div class="card"><div class="row"><b>Q${i+1}</b><span class="m">pts</span><input type="number" data-f="p" data-i="${i}" value="${x.p||10}" min="1" max="50" style="width:70px"><button data-act="dq" data-i="${i}">Delete</button></div><input data-f="q" data-i="${i}" value="${esc(x.q)}" placeholder="Question">`+x.o.map((o,j)=>`<div class="row"><input type="radio" name="r${i}" data-f="a" data-i="${i}" data-j="${j}" ${x.a==j?'checked':''}><div class="w"><input data-f="o" data-i="${i}" data-j="${j}" value="${esc(o)}" placeholder="Option ${j+1}"></div></div>`).join('')+`<div class="row"><button data-act="ao" data-i="${i}" ${x.o.length>=6?'disabled':''}>+ Option</button><button data-act="ro" data-i="${i}" ${x.o.length<=4?'disabled':''}>− Option</button></div></div>`).join('');$('cnt').textContent=Q.length+'/20';$('addq').disabled=Q.length>=20}
+$('list').addEventListener('input',e=>{const d=e.target.dataset,i=+d.i,j=+d.j;if(d.f=='q')Q[i].q=e.target.value;else if(d.f=='o')Q[i].o[j]=e.target.value;else if(d.f=='a')Q[i].a=j;else if(d.f=='p')Q[i].p=Math.max(1,Math.round(+e.target.value||10));else return;save()});
+$('list').addEventListener('click',e=>{const d=e.target.dataset;if(!d.act)return;const i=+d.i;if(d.act=='dq')Q.splice(i,1);if(d.act=='ao')Q[i].o.push('');if(d.act=='ro'){Q[i].o.pop();if(Q[i].a>=Q[i].o.length)Q[i].a=0}save();render()});
+$('addq').onclick=()=>{Q.push({q:'',o:['','','',''],a:0,p:Math.max(1,Math.round(+$('allp').value||10))});save();render()};
+$('setall').onclick=()=>{const v=Math.max(1,Math.round(+$('allp').value||10));Q.forEach(x=>x.p=v);save();render()};
+$('exp').onclick=()=>{$('io').value=JSON.stringify(Q)};
+$('imp').onclick=()=>{try{const s=JSON.parse($('io').value);if(!Array.isArray(s))throw 0;Q=s.slice(0,20).map(x=>({q:String(x.q||''),o:(x.o||[]).slice(0,6).map(String),a:+x.a||0,p:Math.max(1,Math.round(+x.p||10))}));Q.forEach(x=>{while(x.o.length<4)x.o.push('')});save();render();msg('Imported ✔')}catch(e){msg('Invalid import text')}};
+$('play').onclick=()=>{const qs=[];Q.forEach(x=>{if(!x.q.trim())return;const o=x.o.map((t,k)=>({t:t.trim(),c:k==x.a})).filter(z=>z.t);if(o.length>=4&&o.some(z=>z.c))qs.push({q:x.q.trim(),o,p:x.p||10})});if(!qs.length)return msg('Each question needs text, at least 4 filled options and a correct answer.');msg('');run(qs)};
+$('again').onclick=()=>run(g.src);$('edit').onclick=()=>{g=null;$('game').hidden=true;$('setup').hidden=false};
+render();
+const cv=$('cv'),c=cv.getContext('2d'),W=6000,COL=['#ef4444','#f59e0b','#10b981','#3b82f6','#8b5cf6','#ec4899'];
+let g=null,mx=0,my=0,last=0;
+const rnd=(a,b)=>a+Math.random()*(b-a),area=(r,a)=>Math.sqrt(r*r+a),sh=a=>a.slice().sort(()=>Math.random()-.5);
+const KP=1.2,SC=r=>Math.min(1.2,45*Math.pow(r/50,.4)/r),FF=r=>Math.max(1,1/SC(r)),PR=(p,r)=>p.b*KP*FF(r);
+function sync(){const t=Math.min(20,Math.floor(g.fd/20)),d=t-g.fgain;g.fgain=t;g.me.r=Math.max(5,g.me.r+d)}
+function fit(t,R){const W2=R*1.6,H2=R*1.5,ws=t.split(' ');let fs=R*.5,ls=[t];for(;fs>8;fs*=.92){c.font=`bold ${fs}px sans-serif`;ls=[];let cur='';ws.forEach(w=>{const x=cur?cur+' '+w:w;if(cur&&c.measureText(x).width>W2){ls.push(cur);cur=w}else cur=x});ls.push(cur);if(ls.length*fs*1.15<=H2&&ls.every(l=>c.measureText(l).width<=W2))break}return{fs,ls}}
+const sz=()=>{cv.width=innerWidth;cv.height=innerHeight};addEventListener('resize',sz);
+cv.addEventListener('pointermove',e=>{mx=e.clientX;my=e.clientY});cv.addEventListener('pointerdown',e=>{mx=e.clientX;my=e.clientY;boost()});addEventListener('keydown',e=>{if(e.code=='Space'&&g&&!g.over){e.preventDefault();if(!e.repeat)boost()}});const boost=()=>{if(g&&!g.over&&g.bt<=0&&g.cd<=0)g.bt=2};
+const nf=()=>({x:rnd(20,W-20),y:rnd(20,W-20),col:COL[Math.random()*6|0]});
+const nb=()=>({x:rnd(100,W-100),y:rnd(100,W-100),r:rnd(18,50),col:COL[Math.random()*6|0],a:0,tm:0});
+function run(qs){sz();mx=cv.width/2;my=cv.height/2;$('setup').hidden=true;$('end').hidden=true;$('game').hidden=false;
+g={fo:0,bk:0,bp:0,fd:0,fgain:0,cgain:0,lost:0,wr:0,bt:0,cd:0,src:qs,qs:$('ord').checked?qs.slice():sh(qs),qi:0,t:Math.min(120,Math.max(.5,+$('tmin').value||10))*60,ok:0,over:false,me:{x:W/2,y:W/2,r:50},h:$('hun').checked?{x:200,y:200,r:60}:null,pel:[],food:[],bots:[]};
+for(let i=0;i<500;i++)g.food.push(nf());nq();last=performance.now();requestAnimationFrame(loop)}
+function nq(){if(g.qi&&g.qi%g.qs.length==0&&!$('ord').checked)g.qs=sh(g.qs);const q=g.cur=g.qs[g.qi%g.qs.length];g.pel=[];
+const f=FF(g.me.r);{const a=rnd(0,6.28),d=rnd(g.me.r+250*f,g.me.r+800*f),r=Math.max(20,g.me.r*rnd(.5,1.5));g.bots=[{x:Math.min(W-r,Math.max(r,g.me.x+Math.cos(a)*d)),y:Math.min(W-r,Math.max(r,g.me.y+Math.sin(a)*d)),r,col:COL[Math.random()*6|0],a:rnd(0,6.28),tm:0,cd:0}]}sh(q.o).forEach((o,k)=>{const b=Math.min(110,Math.max(36,20+Math.sqrt(o.t.length)*13)),R=b*KP*f;for(let j=0;j<3;j++){let p;for(let n=0;n<150;n++){const a=rnd(0,6.28),d=rnd(g.me.r+R+200*f,g.me.r+R+1100*f),mg=R+20;p={x:Math.min(W-mg,Math.max(mg,g.me.x+Math.cos(a)*d)),y:Math.min(W-mg,Math.max(mg,g.me.y+Math.sin(a)*d)),t:o.t,c:o.c,col:COL[k%6],b};if(g.pel.every(z=>Math.hypot(z.x-p.x,z.y-p.y)>(z.b+b)*KP*f*1.2+100*f))break}g.pel.push(p)}});$('q').textContent=q.q}
+function fb(t,col){$('fb').style.color=col||'#16a34a';$('fb').textContent=t;setTimeout(()=>$('fb').textContent='',1600)}
+function end(r){g.over=true;$('end').hidden=false;$('etitle').textContent=r=='wrong'?'💥 Wrong answer!':r=='eaten'?'🍽️ You were eaten!':"⏰ Time's up!";
+$('estat').innerHTML=`<div style="font-size:72px;font-weight:800;line-height:1">${Math.round(g.me.r)}</div>FINAL SIZE<br><br>✔ Correct: ${g.ok} (+${g.cgain})<br>✘ Wrong: ${g.wr} (−${g.lost})<br>🟢 Dots eaten: ${g.fo}<br>🍬 Bots eaten: ${g.bk} (+${g.bk*5} dots)<br>💥 Hit bigger bot: ${g.bp} (−${g.bp*5} dots)<br>Total dots: ${g.fd} → size +${g.fgain}<br>50 + ${g.cgain} − ${g.lost} + ${g.fgain} = ${Math.round(g.me.r)}`}
+function loop(now){if(!g||g.over)return;const dt=Math.min(.05,(now-last)/1000);last=now;g.t-=dt;if(g.bt>0){g.bt-=dt;if(g.bt<=0){g.bt=0;g.cd=20}}else if(g.cd>0)g.cd-=dt;const m=g.me;
+const dx=mx-cv.width/2,dy=my-cv.height/2,d=Math.hypot(dx,dy)||1,sp=160*Math.pow(50/m.r,.15)/SC(m.r)*Math.min(1,d/60)*(g.bt>0?2:1);
+m.x=Math.min(W-m.r,Math.max(m.r,m.x+dx/d*sp*dt));m.y=Math.min(W-m.r,Math.max(m.r,m.y+dy/d*sp*dt));
+g.food.forEach((f,i)=>{if(Math.hypot(f.x-m.x,f.y-m.y)<Math.max(m.r,14)){g.fd++;g.fo++;sync();g.food[i]=nf()}});
+g.bots.forEach((b,i)=>{b.tm-=dt;const dd=Math.hypot(m.x-b.x,m.y-b.y);
+if(b.tm<=0){b.a=rnd(0,6.28);b.tm=2}
+const v=110/SC(m.r)*dt;b.x=Math.min(W-b.r,Math.max(b.r,b.x+Math.cos(b.a)*v));b.y=Math.min(W-b.r,Math.max(b.r,b.y+Math.sin(b.a)*v));b.cd-=dt;{const rr=Math.max(m.r,14);if(b.cd<=0&&dd<(rr+b.r)*.85){if(m.r>b.r){g.fd+=5;g.bk++;sync();g.bots=[];fb('🍬 Ate the bot +5 dots','#16a34a')}else{g.fd=Math.max(0,g.fd-5);g.bp++;sync();b.cd=3;fb('💥 Hit a bigger bot −5 dots','#dc2626')}}}
+});
+if(!g.over&&g.h){const h=g.h,hd=Math.hypot(m.x-h.x,m.y-h.y)||1;h.r+=(Math.max(60,m.r*1.3)-h.r)*Math.min(1,dt*2);const hv=160*Math.pow(50/h.r,.15)/SC(m.r)*.85*dt;h.x+=(m.x-h.x)/hd*hv;h.y+=(m.y-h.y)/hd*hv;if(hd<h.r-m.r*.4)end('eaten')}
+if(!g.over)for(const p of g.pel){if(Math.hypot(p.x-m.x,p.y-m.y)<PR(p,m.r)*.65){if(p.c){g.ok++;g.cgain+=g.cur.p;m.r+=g.cur.p;fb('✔ Correct! +'+g.cur.p)}else{const l=Math.min(5,m.r-5);m.r-=l;g.lost+=l;g.wr++;fb('✘ Wrong! −'+l,'#dc2626')}g.qi++;nq();break}}
+if(g.t<=0&&!g.over)end('time');
+// draw
+c.setTransform(1,0,0,1,0,0);c.fillStyle='#cfd8dc';c.fillRect(0,0,cv.width,cv.height);
+const s=SC(m.r);c.setTransform(s,0,0,s,cv.width/2-m.x*s,cv.height/2-m.y*s);
+c.fillStyle='#f3fbff';c.fillRect(0,0,W,W);c.strokeStyle='#dbe7ee';c.lineWidth=1;c.beginPath();for(let i=0;i<=W;i+=100){c.moveTo(i,0);c.lineTo(i,W);c.moveTo(0,i);c.lineTo(W,i)}c.stroke();
+c.strokeStyle='#ef4444';c.lineWidth=6;c.strokeRect(0,0,W,W);
+const disc=(x,y,r,col)=>{c.beginPath();c.arc(x,y,r,0,7);c.fillStyle=col;c.fill();c.lineWidth=Math.max(2,r*.06);c.strokeStyle='rgba(0,0,0,.25)';c.stroke()};
+c.textAlign='center';c.textBaseline='middle';
+g.food.forEach(f=>disc(f.x,f.y,6*FF(m.r),f.col));g.bots.forEach(b=>{disc(b.x,b.y,b.r,b.col);c.font=`bold ${b.r*.45}px sans-serif`;c.fillStyle='#fff';c.fillText(m.r>b.r?'+5':'−5',b.x,b.y)});if(g.h){disc(g.h.x,g.h.y,g.h.r,'#7f1d1d');c.font=`bold ${g.h.r*.35}px sans-serif`;c.fillStyle='#fff';c.fillText('HUNTER',g.h.x,g.h.y)}
+g.pel.forEach(p=>{const R=PR(p,m.r);disc(p.x,p.y,R,p.col);const L=fit(p.t,R);c.font=`bold ${L.fs}px sans-serif`;c.lineWidth=Math.max(2,L.fs*.12);c.strokeStyle='rgba(0,0,0,.5)';c.fillStyle='#fff';L.ls.forEach((t,i)=>{const y=p.y+(i-(L.ls.length-1)/2)*L.fs*1.15;c.strokeText(t,p.x,y);c.fillText(t,p.x,y)})});
+{const rr=Math.max(m.r,14);disc(m.x,m.y,rr,'#2563eb');c.font=`bold ${rr*.5}px sans-serif`;c.fillStyle='#fff';c.fillText('You',m.x,m.y)}
+// minimap
+c.setTransform(1,0,0,1,0,0);const x0=cv.width-120,y0=cv.height-120,k=110/W;c.fillStyle='rgba(255,255,255,.75)';c.fillRect(x0,y0,110,110);
+g.pel.forEach(p=>{c.fillStyle=p.col;c.fillRect(x0+p.x*k-3,y0+p.y*k-3,6,6)});if(g.h){c.fillStyle='#dc2626';c.beginPath();c.arc(x0+g.h.x*k,y0+g.h.y*k,5,0,7);c.fill()}c.fillStyle='#000';c.beginPath();c.arc(x0+m.x*k,y0+m.y*k,4,0,7);c.fill();
+const t=Math.max(0,Math.ceil(g.t));$('tm').textContent='⏱ '+Math.floor(t/60)+':'+String(t%60).padStart(2,'0');$('bs').textContent=g.bt>0?'⚡ BOOST '+Math.ceil(g.bt)+'s':g.cd>0?'⚡ cooldown '+Math.ceil(g.cd)+'s':'⚡ Space / click = boost';$('sc').textContent='✔ '+g.ok+'  ⚪ '+Math.round(m.r);
+if(!g.over)requestAnimationFrame(loop)}
+</script></body></html>

@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chocolate Bar: Fraction, Decimal, Percentage</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#2A1A12; --ink-2:#6B5446; --paper:#FBF7F2; --grid:#EFE5DA; --sheet:#FFFFFF; --line:#DCCBBB;
+  --fill:#B4541A; --fill-soft:#F8E4D2; --empty:#F4ECE3;
+  --choc:#5A3825; --gold:#F6B73C;
+  --a:#3B5BDB; --b:#E8590C; --c:#0B8A6F; --d:#C2255C; --on:#FFFFFF; --bad:#C92A2A;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --ink:#F3E9DF; --ink-2:#BFA997; --paper:#1A120D; --grid:#261A13; --sheet:#241811; --line:#46332A;
+    --fill:#F0A064; --fill-soft:#4A2E1D; --empty:#2E2018;
+    --choc:#8A5A40; --gold:#F6B73C;
+    --a:#7C96FF; --b:#FF922B; --c:#38D9A9; --d:#F783AC; --on:#1A120D; --bad:#FF8787;
+  }
+}
+:root[data-theme="dark"]{
+  --ink:#F3E9DF; --ink-2:#BFA997; --paper:#1A120D; --grid:#261A13; --sheet:#241811; --line:#46332A;
+  --fill:#F0A064; --fill-soft:#4A2E1D; --empty:#2E2018;
+  --choc:#8A5A40; --gold:#F6B73C;
+  --a:#7C96FF; --b:#FF922B; --c:#38D9A9; --d:#F783AC; --on:#1A120D; --bad:#FF8787;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{
+  margin:0;
+  font-family:'Atkinson Hyperlegible',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  color:var(--ink);
+  background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;
+  line-height:1.5;
+  font-size:17px;
+}
+h1,h2,h3,.display{font-family:'Bricolage Grotesque','Atkinson Hyperlegible',system-ui,sans-serif;letter-spacing:-0.01em}
+:focus-visible{outline:3px solid var(--fill);outline-offset:2px}
+.wrap{max-width:900px;margin:0 auto;padding:24px 16px 56px}
+header h1{font-size:clamp(34px,6vw,54px);line-height:1.05;margin:0 0 6px}
+.lede{margin:0 0 18px;color:var(--ink-2);font-size:19px}
+.tabs{display:inline-flex;border:2px solid var(--ink);border-radius:999px;padding:3px;gap:2px;background:var(--sheet);margin-bottom:22px}
+.tab{font:inherit;font-weight:700;border:0;background:transparent;color:var(--ink);padding:8px 22px;border-radius:999px;cursor:pointer}
+.tab[aria-selected="true"]{background:var(--ink);color:var(--paper)}
+h2{font-size:26px;margin:34px 0 12px}
+.sheet{background:var(--sheet);border:1.5px solid var(--line);border-radius:12px;padding:20px}
+.hero{padding:26px 20px 20px}
+
+/* the equation */
+.equation{display:flex;justify-content:center;align-items:flex-start;gap:clamp(8px,2.5vw,28px);flex-wrap:nowrap}
+.term{display:flex;flex-direction:column;align-items:center}
+.zone{display:flex;align-items:center;justify-content:center;height:clamp(104px,19vw,136px)}
+.eq{height:clamp(104px,19vw,136px);display:flex;align-items:center;font-family:'Bricolage Grotesque',sans-serif;font-weight:500;font-size:clamp(30px,6vw,52px);color:var(--ink-2)}
+.cap{font-size:15px;color:var(--ink-2);margin-top:8px}
+.eqin{
+  font-family:'Bricolage Grotesque','Atkinson Hyperlegible',sans-serif;font-weight:700;
+  font-size:clamp(28px,6vw,48px);line-height:1.2;text-align:center;color:var(--ink);
+  background:transparent;border:0;border-bottom:3px solid var(--line);border-radius:0;
+  padding:2px 4px;min-width:0;
+}
+.eqin:focus{background:var(--fill-soft);border-bottom-color:var(--fill)}
+.eqin[aria-invalid="true"]{border-bottom-color:var(--bad)}
+.frac{display:flex;flex-direction:column;align-items:center}
+.frac .eqin{width:clamp(78px,15vw,124px)}
+.vinc{display:block;width:100%;height:4px;background:var(--ink);margin:5px 0;border-radius:2px}
+#dec{width:clamp(150px,29vw,250px)}
+.pctwrap{display:flex;align-items:baseline;gap:4px}
+#pct{width:clamp(110px,20vw,180px)}
+.unit{font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:clamp(28px,6vw,48px)}
+.msg{min-height:28px;margin:14px 0 0;text-align:center;color:var(--ink-2)}
+.msg.bad{color:var(--bad);font-weight:700}
+.rep{text-decoration:overline;text-decoration-thickness:2px;text-underline-offset:3px}
+.controls{margin-top:18px;border-top:1.5px solid var(--line);padding-top:16px}
+.controls label{font-weight:700;display:block;margin-bottom:4px}
+input[type=range]{width:100%;accent-color:var(--fill);height:32px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{font:inherit;font-weight:700;font-size:15px;padding:6px 14px;border:1.5px solid var(--line);background:var(--sheet);color:var(--ink);border-radius:999px;cursor:pointer}
+.chip:hover{border-color:var(--fill);background:var(--fill-soft)}
+.chiprow-label{margin:14px 0 0;font-weight:700}
+
+/* chocolate bars */
+.legend{display:flex;flex-wrap:wrap;gap:6px 22px;margin:0 0 6px;color:var(--ink-2);font-size:15px}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.sw{display:inline-block;width:20px;height:14px;border-radius:3px}
+.sw.g{background:var(--gold)} .sw.c{background:var(--choc)}
+.barrow{padding:12px 0}
+.barrow + .barrow{border-top:1.5px solid var(--line)}
+.stack{position:relative}
+.stack .barrow + .barrow{border-top:0}
+.stack .barrow{padding:8px 0}
+.vline{position:absolute;top:0;bottom:0;width:3px;margin-left:-1.5px;pointer-events:none;z-index:2;
+  background:repeating-linear-gradient(to bottom,var(--a) 0 7px,transparent 7px 12px);
+  filter:drop-shadow(0 0 1.5px #fff)}
+.stack .barhead,.stack .how{position:relative;z-index:3;width:fit-content;max-width:100%;background:var(--sheet)}
+.barhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.ftag{font-weight:700;font-size:15px;padding:2px 12px;border:1.5px solid var(--line);border-radius:999px;background:var(--empty)}
+.bigval{font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:clamp(26px,5vw,38px);line-height:1.1}
+.how{margin:2px 0 8px;color:var(--ink-2);font-size:16px}
+.how b{color:var(--ink)}
+.bars svg,.choc svg{display:block;width:100%;height:auto}
+svg .tray{fill:var(--empty);stroke:var(--line);stroke-width:1.5}
+svg .piece{fill:var(--choc)}
+svg .gold{fill:var(--gold)}
+svg .bevel{fill:#fff;fill-opacity:.14}
+svg .guide{stroke:var(--ink);stroke-width:2;stroke-dasharray:6 5;opacity:.7}
+.same{margin:12px 0 0;padding:12px 16px;border-radius:10px;background:var(--fill-soft);font-size:18px}
+.same b{font-family:'Bricolage Grotesque',sans-serif;font-size:22px}
+
+/* steps */
+.steps{display:grid}
+.step{display:grid;grid-template-columns:minmax(150px,230px) 1fr;gap:4px 20px;padding:14px 0;border-top:1.5px solid var(--line)}
+.step:first-child{border-top:0;padding-top:0}
+.step:last-child{padding-bottom:0}
+.step b{display:block}
+.step .how{color:var(--ink-2);font-size:15px;margin:0}
+.step .calc{font-family:'Bricolage Grotesque',sans-serif;font-weight:500;font-size:clamp(18px,3.4vw,24px);align-self:center;overflow-wrap:anywhere}
+.two{display:grid;grid-template-columns:1fr;gap:16px}
+.panel{background:var(--sheet);border:1.5px solid var(--line);border-radius:12px;padding:16px}
+.panel h3{margin:0;font-size:19px}
+.panel .sub{margin:2px 0 12px;color:var(--ink-2);font-size:16px}
+.scroll{overflow-x:auto}
+
+/* compare */
+.slots{display:grid;gap:12px}
+.slot{display:grid;grid-template-columns:auto auto 1fr auto;gap:8px 10px;align-items:center}
+.dot{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;color:var(--on);font-family:'Bricolage Grotesque',sans-serif;font-weight:700;flex:none}
+.slot select,.slot input{font:inherit;color:var(--ink);background:var(--sheet);border:1.5px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0}
+.slot input{font-size:20px;font-weight:700;width:100%}
+.slot input[aria-invalid="true"]{border-color:var(--bad)}
+.x{font:inherit;font-size:22px;line-height:1;border:0;background:transparent;color:var(--ink-2);cursor:pointer;padding:6px 10px;border-radius:8px}
+.x:hover{background:var(--empty)}
+.err{grid-column:1/-1;margin:-4px 0 0 44px;color:var(--bad);font-size:15px}
+.err:empty{display:none}
+.addbtn{margin-top:14px}
+.order{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0 8px}
+.ochip{display:inline-flex;align-items:center;gap:8px;padding:5px 14px 5px 5px;border:2px solid var(--c);border-radius:999px;font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:20px}
+.ochip i{font-style:normal;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--c);color:var(--on);font-size:16px}
+.rel{font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:28px;color:var(--ink-2);padding:0 2px}
+.explain{margin:6px 0 0;color:var(--ink-2)}
+.explain b{color:var(--ink)}
+table{border-collapse:collapse;width:100%;min-width:480px}
+th,td{text-align:left;padding:10px 12px;border-top:1.5px solid var(--line)}
+th{font-size:15px;color:var(--ink-2);font-weight:700;border-top:0}
+td{font-family:'Bricolage Grotesque',sans-serif;font-weight:500;font-size:20px}
+.cmp-grid{display:grid;gap:16px;margin-top:16px}
+.cmphead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+
+@media (max-width:640px){
+  .equation{flex-direction:column;align-items:center;gap:0}
+  .zone{height:auto;min-height:0;padding:4px 0}
+  .eq{height:auto;font-size:30px;padding:2px 0}
+  .frac .eqin{width:110px}
+  .step{grid-template-columns:1fr}
+  .slot{grid-template-columns:auto 1fr auto}
+  .slot select{grid-column:2 / 3}
+  .slot input{grid-column:1 / 3}
+  .err{margin-left:0}
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <h1>Cut the chocolate</h1>
+    <p class="lede">Fractions, decimals and percentages all start the same way: cut something into equal parts, then take some.</p>
+    <div class="tabs" role="tablist" aria-label="Choose an activity">
+      <button class="tab" role="tab" id="tabConvert" aria-selected="true" aria-controls="convert">Convert</button>
+      <button class="tab" role="tab" id="tabCompare" aria-selected="false" aria-controls="compare">Compare</button>
+    </div>
+  </header>
+
+  <!-- CONVERT -->
+  <section id="convert" role="tabpanel" aria-labelledby="tabConvert">
+    <div class="sheet hero">
+      <div class="equation" aria-label="One value written as a fraction, a decimal and a percentage">
+        <div class="term">
+          <div class="zone">
+            <div class="frac">
+              <input id="num" class="eqin" inputmode="numeric" autocomplete="off" aria-label="Top number (numerator)">
+              <span class="vinc" aria-hidden="true"></span>
+              <input id="den" class="eqin" inputmode="numeric" autocomplete="off" aria-label="Bottom number (denominator)">
+            </div>
+          </div>
+          <span class="cap">Fraction</span>
+        </div>
+        <span class="eq" aria-hidden="true">=</span>
+        <div class="term">
+          <div class="zone"><input id="dec" class="eqin" inputmode="decimal" autocomplete="off" aria-label="Decimal"></div>
+          <span class="cap">Decimal</span>
+        </div>
+        <span class="eq" aria-hidden="true">=</span>
+        <div class="term">
+          <div class="zone"><div class="pctwrap"><input id="pct" class="eqin" inputmode="decimal" autocomplete="off" aria-label="Percentage"><span class="unit" aria-hidden="true">%</span></div></div>
+          <span class="cap">Percentage</span>
+        </div>
+      </div>
+      <p id="msg" class="msg" aria-live="polite"></p>
+      <div class="controls">
+        <label for="slider">Slide the percentage</label>
+        <input id="slider" type="range" min="0" max="100" step="1" value="75">
+        <p class="chiprow-label">Try one of these</p>
+        <div class="chips" id="presets"></div>
+      </div>
+    </div>
+
+    <h2>Three ways to cut one bar</h2>
+    <div class="sheet bars">
+      <p class="legend"><span><i class="sw g"></i>The part we take</span><span><i class="sw c"></i>The rest</span></p>
+      <div id="bars"></div>
+      <p class="same" id="same"></p>
+    </div>
+
+    <h2>See it with other cuts</h2>
+    <div class="two">
+      <div class="panel">
+        <h3>Other fractions with this value</h3>
+        <p class="sub">Tap one. The fraction bar is cut into different parts, but the gold stays the same length.</p>
+        <div class="chips" id="equiv"></div>
+      </div>
+      <div class="panel"><h3>How to switch between them</h3><p class="sub"></p><div class="steps" id="steps"></div></div>
+    </div>
+  </section>
+
+  <!-- COMPARE -->
+  <section id="compare" role="tabpanel" aria-labelledby="tabCompare" hidden>
+    <div class="sheet">
+      <h3 style="margin:0 0 4px;font-size:22px">Which is bigger?</h3>
+      <p style="margin:0 0 14px;color:var(--ink-2)">Type each value in any form. Each one gets its own chocolate bar, cut the way that form cuts it.</p>
+      <div class="slots" id="slots"></div>
+      <button class="chip addbtn" id="addBtn" type="button">Add another value</button>
+    </div>
+    <div class="cmp-grid" id="cmpOut"></div>
+  </section>
+</main>
+
+<script>
+(function(){
+'use strict';
+var $ = function(s){ return document.querySelector(s); };
+function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+function gcd(a,b){ return b? gcd(b,a%b) : a; }
+function simp(n,d){ var g = gcd(n,d) || 1; return {n:n/g, d:d/g}; }
+function clamp01(x){ return Math.max(0, Math.min(1, x)); }
+function fr(x){ x = clamp01(x); return x < 0.004 ? 0 : (x > 0.996 ? 1 : x); }
+function cmpVal(a,b){ return a.n*b.d - b.n*a.d; }
+
+/* ---------- long division: exact decimal digits, with repeat detection ---------- */
+function longDiv(num, den){
+  var whole = Math.floor(num/den), rem = num % den;
+  var digits = [], seen = {}, repStart = -1;
+  while(rem !== 0 && digits.length < 40){
+    if(seen[rem] !== undefined){ repStart = seen[rem]; break; }
+    seen[rem] = digits.length;
+    rem *= 10;
+    digits.push(Math.floor(rem/den));
+    rem = rem % den;
+  }
+  return {whole:whole, digits:digits, repStart:repStart, terminating: rem === 0};
+}
+function plain(ld, show){
+  show = show || 4;
+  if(ld.terminating) return ld.digits.length ? ld.whole + '.' + ld.digits.join('') : String(ld.whole);
+  var ds;
+  if(ld.repStart >= 0){
+    var pre = ld.digits.slice(0, ld.repStart), rep = ld.digits.slice(ld.repStart);
+    ds = pre.slice();
+    var target = Math.max(show, pre.length + rep.length);
+    while(ds.length < target) ds = ds.concat(rep);
+  } else { ds = ld.digits.slice(0,6); }
+  return ld.whole + '.' + ds.join('') + '…';
+}
+function repHtml(ld){
+  if(ld.terminating) return plain(ld);
+  if(ld.repStart >= 0 && (ld.digits.length - ld.repStart) <= 8){
+    return ld.whole + '.' + ld.digits.slice(0,ld.repStart).join('') + '<span class="rep">' + ld.digits.slice(ld.repStart).join('') + '</span>';
+  }
+  return plain(ld);
+}
+
+/* ---------- parsing ---------- */
+function parseNum(str, maxDp){
+  var s = String(str).trim().replace(/…|\.\.\.|%/g,'').replace(',', '.').trim();
+  if(!s) return {err:'empty'};
+  var m = /^(\d*)\.?(\d*)$/.exec(s);
+  if(!m || (m[1]==='' && m[2]==='')) return {err:'Use digits only, like 0.75'};
+  var dp = m[2].length;
+  if(dp > maxDp) return {err:'Use up to ' + maxDp + ' decimal places.'};
+  return {N: parseInt((m[1]||'0') + m[2], 10), dp: dp};
+}
+function parseFrac(ns, ds){
+  ns = String(ns).trim(); ds = String(ds).trim();
+  if(!ns || !ds) return {err:'empty'};
+  if(!/^\d+$/.test(ns) || !/^\d+$/.test(ds)) return {err:'Type whole numbers for the top and the bottom.'};
+  var n = +ns, d = +ds;
+  if(d < 1) return {err:'The bottom number can\u2019t be 0.'};
+  if(d > 1000) return {err:'Keep the bottom number at 1000 or less.'};
+  if(n > d) return {err:'Keep it between 0 and 1 for now: the top can\u2019t be bigger than the bottom.'};
+  return {n:n, d:d};
+}
+function fromDecimalStr(s){
+  var p = parseNum(s, 4); if(p.err) return p;
+  var d = Math.pow(10, p.dp);
+  if(p.N > d) return {err:'Keep it between 0 and 1 for now.'};
+  var r = simp(p.N, d); r.dp = p.dp; return r;
+}
+function fromPercentStr(s){
+  var p = parseNum(s, 2); if(p.err) return p;
+  var d = Math.pow(10, p.dp) * 100;
+  if(p.N > d) return {err:'Keep it between 0% and 100% for now.'};
+  return simp(p.N, d);
+}
+
+/* ---------- the chocolate bar ---------- */
+function fmtTake(x){
+  var r = Math.round(x);
+  if(Math.abs(x - r) < 1e-9) return String(r);
+  return String(Math.round(x*100)/100);
+}
+// What a form does to the bar: how many parts, how many we take, and how to say it.
+function barSpec(kind, n, d, k){
+  var take;
+  if(kind === 'fraction'){
+    var t = 'Cut into <b>'+d+'</b> equal part'+(d===1?'':'s')+'. Take <b>'+n+'</b>.';
+    if(d > 100) t += ' That is too many parts to draw, so the bar looks smooth.';
+    return {parts:d, shaded:n, smooth:d>100, text:t};
+  }
+  if(kind === 'percent'){
+    take = 100*n/d;
+    return {parts:100, shaded:take, smooth:false,
+      text:'Percent = out of 100. Cut into <b>100</b> equal parts. Take <b>'+fmtTake(take)+'</b>.'};
+  }
+  if(k <= 1){
+    take = 10*n/d;
+    return {parts:10, shaded:take, smooth:false,
+      text:'1 decimal place = tenths. Cut into <b>10</b> equal parts. Take <b>'+fmtTake(take)+'</b>.'};
+  }
+  take = 100*n/d;
+  if(k === 2){
+    return {parts:100, shaded:take, smooth:false,
+      text:'2 decimal places = hundredths. Cut into <b>100</b> equal parts. Take <b>'+fmtTake(take)+'</b>.'};
+  }
+  var why = (k === Infinity)
+    ? 'This decimal never ends, so it would need endless parts.'
+    : k + ' decimal places needs ' + Math.pow(10,k) + ' parts, too small to draw.';
+  return {parts:100, shaded:take, smooth:false,
+    text: why + ' Shown in hundredths: <b>100</b> parts, take about <b>'+fmtTake(take)+'</b>.'};
+}
+function chocBar(spec, v, aria, showGuide){
+  var X=4, Y=14, W=600, H=84;
+  var s = '<svg viewBox="0 0 608 112" role="img" aria-label="'+esc(aria)+'">';
+  s += '<rect x="'+(X-3)+'" y="'+(Y-3)+'" width="'+(W+6)+'" height="'+(H+6)+'" rx="9" class="tray"/>';
+  if(spec.smooth){
+    s += '<rect x="'+X+'" y="'+Y+'" width="'+W+'" height="'+H+'" rx="6" class="piece"/>';
+    if(v>0) s += '<rect x="'+X+'" y="'+Y+'" width="'+(W*v)+'" height="'+H+'" rx="6" class="gold"/>';
+  } else {
+    // Every bar is one row of slices, and slice i sits in its own equal cell of the bar,
+    // so the gold ends at (almost) the same x for the same value in every form.
+    // A bar of 100 slices is grouped in tens (the tenths) so the groups can be seen.
+    var N = spec.parts, grouped = (N === 100), i;
+    var g = N <= 20 ? 5 : (N <= 50 ? 3 : 1);
+    var cw = W/N;
+    for(i=0;i<N;i++){
+      var inL = g/2, inR = g/2;
+      if(grouped){ inL = (i % 10 === 0) ? 2.5 : 0.5; inR = (i % 10 === 9) ? 2.5 : 0.5; }
+      var x = X + cw*i + inL, pw = cw - inL - inR, f = fr(spec.shaded - i);
+      var rx = Math.max(0.5, Math.min(6, pw/4)), ins = Math.max(1.2, Math.min(7, pw*0.17));
+      s += '<rect x="'+x.toFixed(2)+'" y="'+Y+'" width="'+pw.toFixed(2)+'" height="'+H+'" rx="'+rx.toFixed(2)+'" class="piece"/>';
+      if(f > 0) s += '<rect x="'+x.toFixed(2)+'" y="'+Y+'" width="'+(pw*f).toFixed(2)+'" height="'+H+'" rx="'+rx.toFixed(2)+'" class="gold"/>';
+      if(pw - 2*ins > 1){
+        s += '<rect x="'+(x+ins).toFixed(2)+'" y="'+(Y+ins)+'" width="'+(pw-2*ins).toFixed(2)+'" height="'+(H-2*ins)+'" rx="'+Math.max(0.5,rx/2).toFixed(2)+'" class="bevel"/>';
+      }
+    }
+  }
+  if(showGuide){
+    var gx = X + W*v;
+    s += '<line x1="'+gx.toFixed(2)+'" y1="0" x2="'+gx.toFixed(2)+'" y2="112" class="guide"/>';
+  }
+  return s + '</svg>';
+}
+
+/* ---------- convert tab ---------- */
+var st = {n:3, d:4, dp:null};
+var num=$('#num'), den=$('#den'), dec=$('#dec'), pct=$('#pct'), slider=$('#slider'), msg=$('#msg');
+
+function showMsg(html, bad){ msg.className = 'msg' + (bad ? ' bad' : ''); msg.innerHTML = html; }
+function stepsHTML(n,d){
+  var ld = longDiv(n,d), lp = longDiv(100*n,d), s = simp(n,d);
+  var decP = plain(ld,4), pctP = plain(lp,2);
+  var rows = [];
+  rows.push(['Fraction to decimal','Divide the top by the bottom.', n+' ÷ '+d+' = '+(ld.terminating ? decP : repHtml(ld))]);
+  rows.push(['Decimal to percentage','Multiply by 100.', decP+' × 100 = '+pctP+'%']);
+  if(lp.terminating){
+    var dp = lp.digits.length, N = lp.whole * Math.pow(10,dp) + (dp ? parseInt(lp.digits.join(''),10) : 0), D = 100*Math.pow(10,dp);
+    var g = gcd(N,D) || 1, calc = '';
+    if(dp>0) calc += pctP + '/100 = ' + N + '/' + D + ' = ';
+    else calc += N + '/100 = ';
+    calc += s.n + '/' + s.d + (g>1 ? ' (÷ '+g+' on top and bottom)' : '');
+    rows.push(['Percentage to fraction','Write it over 100, then simplify.', calc]);
+  } else {
+    rows.push(['Percentage to fraction','Write it over 100, then simplify.','A repeating percentage doesn\u2019t make a tidy fraction over 100. Keep '+s.n+'/'+s.d+'.']);
+  }
+  if(100 % s.d === 0){
+    var k = 100 / s.d;
+    rows.push(['Quick way to a percentage','If the bottom goes into 100, scale the fraction up.', s.n+'/'+s.d+' = '+(s.n*k)+'/100 (× '+k+') = '+(s.n*k)+'%']);
+  } else {
+    rows.push(['Quick way to a percentage','Works when the bottom goes into 100.', s.d+' doesn\u2019t go into 100 evenly, so divide instead.']);
+  }
+  return rows.map(function(r){ return '<div class="step"><div><b>'+r[0]+'</b><p class="how">'+r[1]+'</p></div><div class="calc">'+r[2]+'</div></div>'; }).join('');
+}
+function equivHTML(n,d){
+  var s = simp(n,d), out = [], k;
+  for(k=1; k<=6 && s.d*k <= 1000; k++) out.push([s.n*k, s.d*k]);
+  if(100 % s.d === 0){ var kk = 100/s.d; if(kk > 6) out.push([s.n*kk, 100]); }
+  return out.map(function(p){
+    var on = (p[0]===n && p[1]===d);
+    return '<button type="button" class="chip" data-n="'+p[0]+'" data-d="'+p[1]+'"'+(on?' aria-pressed="true" style="border-color:var(--fill);background:var(--fill-soft)"':'')+'>'+p[0]+'/'+p[1]+'</button>';
+  }).join('');
+}
+function barRow(tag, big, spec, v, aria){
+  return '<div class="barrow"><div class="barhead"><span class="ftag">'+tag+'</span><span class="bigval">'+big+'</span></div>'
+    + '<p class="how">'+spec.text+'</p>' + chocBar(spec, v, aria, false) + '</div>';
+}
+function renderConvert(skip){
+  var n = st.n, d = st.d, v = n/d, ld = longDiv(n,d), lp = longDiv(100*n,d), s = simp(n,d);
+  if(skip !== 'fraction'){ num.value = n; den.value = d; }
+  if(skip !== 'decimal') dec.value = plain(ld,4);
+  if(skip !== 'percent') pct.value = plain(lp,4);
+  slider.value = Math.round(100*n/d);
+  [num,den,dec,pct].forEach(function(e){ e.removeAttribute('aria-invalid'); });
+
+  var parts = [];
+  if(s.n !== n || s.d !== d) parts.push(n+'/'+d+' is the same as <b>'+s.n+'/'+s.d+'</b> in simplest form.');
+  if(!ld.terminating) parts.push('As a decimal it repeats forever: <b>'+repHtml(ld)+'</b>');
+  showMsg(parts.length ? parts.join(' ') : 'Edit any box. The other two follow.', false);
+
+  var k = (st.dp !== null) ? Math.max(1, st.dp) : (ld.terminating ? Math.max(1, ld.digits.length) : Infinity);
+  var decLabel = (st.dp !== null) ? v.toFixed(Math.max(1, st.dp)) : plain(ld,4);
+  var pctLabel = plain(lp,4) + '%';
+  var fSpec = barSpec('fraction', n, d), dSpec = barSpec('decimal', n, d, k), pSpec = barSpec('percent', n, d);
+  var lx = ((4 + 600*v)/608*100).toFixed(3);
+  $('#bars').innerHTML = '<div class="stack">'
+    + barRow('Fraction', n+'/'+d, fSpec, v, 'Fraction bar cut into '+fSpec.parts+' parts')
+    + barRow('Decimal', decLabel, dSpec, v, 'Decimal bar cut into '+dSpec.parts+' parts')
+    + barRow('Percentage', pctLabel, pSpec, v, 'Percentage bar cut into 100 parts')
+    + '<span class="vline" style="left:'+lx+'%" aria-hidden="true"></span></div>';
+  $('#same').innerHTML = 'Different cuts, same amount of chocolate: <b>'+n+'/'+d+' = '+decLabel+' = '+pctLabel+'</b>. The dashed line shows the gold ends in the same place in every bar.';
+  $('#steps').innerHTML = stepsHTML(n,d);
+  $('#equiv').innerHTML = equivHTML(n,d);
+}
+function handle(r, src, field){
+  if(r.err){
+    if(r.err === 'empty'){ showMsg('Type a value to see it everywhere.', false); }
+    else { showMsg(esc(r.err), true); }
+    field.forEach(function(e){ e.setAttribute('aria-invalid','true'); });
+    return;
+  }
+  st.n = r.n; st.d = r.d; st.dp = (src === 'decimal') ? r.dp : null;
+  renderConvert(src);
+}
+function onFrac(){ handle(parseFrac(num.value, den.value), 'fraction', [num,den]); }
+num.addEventListener('input', onFrac); den.addEventListener('input', onFrac);
+dec.addEventListener('input', function(){ handle(fromDecimalStr(dec.value), 'decimal', [dec]); });
+pct.addEventListener('input', function(){ handle(fromPercentStr(pct.value), 'percent', [pct]); });
+slider.addEventListener('input', function(){ var r = simp(+slider.value, 100); st.n = r.n; st.d = r.d; st.dp = null; renderConvert('slider'); });
+['1/2','1/4','3/4','1/5','2/5','3/5','1/8','1/10','7/10','1/3','2/3','5/6'].forEach(function(txt){
+  var b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = txt;
+  b.addEventListener('click', function(){ var q = txt.split('/'); st.n = +q[0]; st.d = +q[1]; st.dp = null; renderConvert('preset'); });
+  $('#presets').appendChild(b);
+});
+$('#equiv').addEventListener('click', function(e){
+  var b = e.target.closest('button[data-n]'); if(!b) return;
+  st.n = +b.dataset.n; st.d = +b.dataset.d; st.dp = null; renderConvert('equiv');
+});
+
+/* ---------- compare tab ---------- */
+var COLS = ['--a','--b','--c','--d'], LET = ['A','B','C','D'];
+var PH = {fraction:'3/5', decimal:'0.58', percent:'61'};
+var items = [{fmt:'fraction', text:'3/5'}, {fmt:'decimal', text:'0.58'}, {fmt:'percent', text:'61'}];
+
+function parseItem(it){
+  if(it.locked) return {n:it.locked.n, d:it.locked.d};
+  var t = it.text.trim();
+  if(!t) return {err:'Type a value.', empty:true};
+  if(it.fmt === 'fraction'){
+    var m = /^(\d+)\s*\/\s*(\d+)$/.exec(t);
+    if(!m) return {err:'Write it like 3/5.'};
+    return parseFrac(m[1], m[2]);
+  }
+  return it.fmt === 'decimal' ? fromDecimalStr(t) : fromPercentStr(t);
+}
+function formatFor(fmt,n,d){
+  if(fmt === 'fraction'){ var s = simp(n,d); return s.n + '/' + s.d; }
+  if(fmt === 'decimal') return plain(longDiv(n,d),4);
+  return plain(longDiv(100*n,d),4);
+}
+function labelOf(it){
+  var t = it.text.trim();
+  return it.fmt === 'percent' ? t.replace('%','') + '%' : t;
+}
+function itemSpec(it, r){
+  var t = it.text.trim();
+  if(it.fmt === 'fraction'){
+    var m = /^(\d+)\s*\/\s*(\d+)$/.exec(t), pf = m ? parseFrac(m[1], m[2]) : null;
+    var f = (pf && !pf.err) ? pf : r;
+    return barSpec('fraction', f.n, f.d);
+  }
+  if(it.fmt === 'percent') return barSpec('percent', r.n, r.d);
+  var k;
+  if(/…|\.\.\./.test(t)) k = Infinity;
+  else { var p = parseNum(t,4); k = p.err ? 2 : Math.max(1, p.dp); }
+  return barSpec('decimal', r.n, r.d, k);
+}
+function renderSlots(){
+  $('#slots').innerHTML = items.map(function(it,i){
+    var opts = ['fraction','decimal','percent'].map(function(f){ return '<option value="'+f+'"'+(it.fmt===f?' selected':'')+'>'+f.charAt(0).toUpperCase()+f.slice(1)+'</option>'; }).join('');
+    return '<div class="slot" data-i="'+i+'">'
+      + '<span class="dot" style="background:var('+COLS[i]+')">'+LET[i]+'</span>'
+      + '<select aria-label="Form for '+LET[i]+'">'+opts+'</select>'
+      + '<input type="text" inputmode="decimal" autocomplete="off" placeholder="'+PH[it.fmt]+'" value="'+esc(it.text)+'" aria-label="Value for '+LET[i]+'">'
+      + (items.length > 2 ? '<button class="x" type="button" aria-label="Remove '+LET[i]+'">×</button>' : '<span></span>')
+      + '<p class="err" id="err'+i+'" aria-live="polite"></p></div>';
+  }).join('');
+  $('#addBtn').hidden = items.length >= 4;
+}
+function dotHTML(i){ return '<span class="dot" style="background:var('+COLS[i]+');width:28px;height:28px;font-size:15px">'+LET[i]+'</span>'; }
+
+function renderResults(){
+  var rows = items.map(function(it,i){ return {i:i, it:it, r:parseItem(it)}; });
+  rows.forEach(function(row){
+    var e = $('#err'+row.i), inp = document.querySelector('.slot[data-i="'+row.i+'"] input');
+    if(e) e.textContent = row.r.err && !row.r.empty ? row.r.err : '';
+    if(inp){ if(row.r.err && !row.r.empty) inp.setAttribute('aria-invalid','true'); else inp.removeAttribute('aria-invalid'); }
+  });
+  var ok = rows.filter(function(x){ return !x.r.err; });
+  var out = $('#cmpOut');
+  if(!ok.length){ out.innerHTML = '<div class="sheet"><p style="margin:0;color:var(--ink-2)">Enter a value above to see how they compare.</p></div>'; return; }
+
+  var sorted = ok.slice().sort(function(a,b){ return cmpVal(a.r,b.r); });
+  var html = '';
+
+  // chocolate bars, one per value, same size so they can be compared by eye
+  var bars = '<p class="legend"><span><i class="sw g"></i>The part we take</span><span><i class="sw c"></i>The rest</span></p>';
+  ok.forEach(function(x){
+    var spec = itemSpec(x.it, x.r), v = x.r.n/x.r.d, pl = plain(longDiv(100*x.r.n,x.r.d),2);
+    bars += '<div class="barrow"><div class="cmphead">'+dotHTML(x.i)+'<span class="bigval">'+esc(labelOf(x.it))+'</span><span class="ftag">'+pl+'% of the bar</span></div>'
+         + '<p class="how">'+spec.text+'</p>' + chocBar(spec, v, LET[x.i]+': '+pl+' percent of the bar is taken', false) + '</div>';
+  });
+  html += '<div class="sheet bars"><h3 style="margin:0 0 8px;font-size:20px">Same size chocolate bars</h3>'+bars+'</div>';
+
+  // order
+  var chips = '';
+  sorted.forEach(function(x,k){
+    if(k>0){ var eq = cmpVal(sorted[k-1].r,x.r)===0; chips += '<span class="rel" aria-label="'+(eq?'equals':'is less than')+'">'+(eq?'=':'&lt;')+'</span>'; }
+    chips += '<span class="ochip" style="--c:var('+COLS[x.i]+')"><i>'+LET[x.i]+'</i>'+esc(labelOf(x.it))+'</span>';
+  });
+  var pctStr = sorted.map(function(x,k){
+    var p = plain(longDiv(100*x.r.n, x.r.d),2) + '%';
+    if(k===0) return p;
+    return (cmpVal(sorted[k-1].r,x.r)===0 ? ' = ' : ' < ') + p;
+  }).join('');
+  var note = '';
+  if(sorted.length > 1){
+    var first = sorted[0], last = sorted[sorted.length-1];
+    if(cmpVal(first.r,last.r) === 0){ note = '<b>All the same value.</b>'; }
+    else {
+      var small = sorted.filter(function(x){ return cmpVal(x.r,first.r)===0; }).map(function(x){ return LET[x.i]; }).join(' and ');
+      var big = sorted.filter(function(x){ return cmpVal(x.r,last.r)===0; }).map(function(x){ return LET[x.i]; }).join(' and ');
+      note = 'Largest: <b>'+big+'</b>. Smallest: <b>'+small+'</b>.';
+    }
+  }
+  html += '<div class="sheet"><h3 style="margin:0 0 10px;font-size:20px">Smallest to largest</h3><div class="order">'+chips+'</div>'
+       + '<p class="explain">Turn each one into a percentage and the order is easy to see: <b>'+pctStr+'</b>. '+note+'</p></div>';
+
+  // table
+  var tb = '<table><thead><tr><th></th><th>Fraction</th><th>Decimal</th><th>Percentage</th></tr></thead><tbody>';
+  ok.forEach(function(x){
+    var s = simp(x.r.n, x.r.d);
+    tb += '<tr><td>'+dotHTML(x.i)+'</td><td>'+s.n+'/'+s.d+'</td><td>'+plain(longDiv(x.r.n,x.r.d),4)+'</td><td>'+plain(longDiv(100*x.r.n,x.r.d),4)+'%</td></tr>';
+  });
+  tb += '</tbody></table>';
+  html += '<div class="panel"><h3>All three forms, side by side</h3><p class="sub">Same value in each row, written three ways.</p><div class="scroll">'+tb+'</div></div>';
+
+  out.innerHTML = html;
+}
+
+$('#slots').addEventListener('input', function(e){
+  if(e.target.tagName !== 'INPUT') return;
+  var i = +e.target.closest('.slot').dataset.i;
+  items[i].text = e.target.value; delete items[i].locked;
+  renderResults();
+});
+$('#slots').addEventListener('change', function(e){
+  if(e.target.tagName !== 'SELECT') return;
+  var i = +e.target.closest('.slot').dataset.i, it = items[i], old = parseItem(it);
+  it.fmt = e.target.value;
+  if(!old.err){ it.locked = {n:old.n, d:old.d}; it.text = formatFor(it.fmt, old.n, old.d); }
+  else { delete it.locked; it.text = ''; }
+  renderSlots(); renderResults();
+});
+$('#slots').addEventListener('click', function(e){
+  var b = e.target.closest('.x'); if(!b) return;
+  items.splice(+b.closest('.slot').dataset.i, 1);
+  renderSlots(); renderResults();
+});
+$('#addBtn').addEventListener('click', function(){
+  if(items.length >= 4) return;
+  items.push({fmt:'percent', text:'50'});
+  renderSlots(); renderResults();
+});
+
+/* ---------- tabs ---------- */
+function showTab(which){
+  var c = which === 'convert';
+  $('#convert').hidden = !c; $('#compare').hidden = c;
+  $('#tabConvert').setAttribute('aria-selected', c ? 'true' : 'false');
+  $('#tabCompare').setAttribute('aria-selected', c ? 'false' : 'true');
+}
+$('#tabConvert').addEventListener('click', function(){ showTab('convert'); });
+$('#tabCompare').addEventListener('click', function(){ showTab('compare'); });
+
+renderConvert('init');
+renderSlots();
+renderResults();
+})();
+</script>
+</body>
+</html>

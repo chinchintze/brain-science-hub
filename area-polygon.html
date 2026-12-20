@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Area Lab – cut a rectangle into new shapes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Lexend:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --paper:#F4F8FF; --panel:#FFFFFF; --ink:#16223B; --muted:#586888; --line:#D3DDF2; --grid:rgba(70,100,170,.17);
+  --cut:#EE5A6B; --cb:#2563EB; --ca:#0D9488; --ch:#C2410C;
+  --accent:#2E6BE6; --on:#FFFFFF; --rc:#2E6BE6;
+  --serif:"Fraunces",Georgia,"Times New Roman",serif;
+  --sans:"Lexend","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#0D172B; --panel:#152240; --ink:#EAF0FF; --muted:#A2B3D6; --line:#2B3C65; --grid:rgba(140,170,240,.15); --cut:#FF7C8A; --cb:#7BA6FF; --ca:#3FD6C3; --ch:#FF9E63;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0D172B; --panel:#152240; --ink:#EAF0FF; --muted:#A2B3D6; --line:#2B3C65; --grid:rgba(140,170,240,.15); --cut:#FF7C8A; --cb:#7BA6FF; --ca:#3FD6C3; --ch:#FF9E63;
+}
+*,*::before,*::after{box-sizing:inherit}
+html,body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:17px;line-height:1.5}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+
+.top{max-width:1400px;margin:0 auto;padding:22px 20px 8px}
+h1{font-family:var(--serif);font-weight:700;font-size:clamp(24px,3.4vw,38px);line-height:1.15;margin:0 0 4px;letter-spacing:-.01em}
+.sub{margin:0 0 16px;color:var(--muted);font-size:18px}
+.tabs{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:thin}
+.tab{--c:#2E6BE6;--o:#fff;flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:10px 18px;border-radius:999px;border:2px solid var(--line);background:var(--panel);cursor:pointer;font-weight:500;font-size:17px;transition:background .15s,border-color .15s,color .15s}
+.tab svg{width:24px;height:22px;fill:var(--c)}
+.tab:hover{border-color:var(--c)}
+.tab[aria-selected="true"]{background:var(--c);border-color:var(--c);color:var(--o)}
+.tab[aria-selected="true"] svg{fill:var(--o)}
+
+.stage{max-width:1400px;margin:0 auto;padding:6px 20px 28px;display:grid;grid-template-columns:minmax(0,1.75fr) minmax(320px,1fr);gap:20px;align-items:start}
+.board{background:var(--panel);border:1px solid var(--line);border-radius:20px;overflow:hidden}
+#cv{display:block;width:100%;height:auto;background:var(--paper)}
+.gridl{fill:none;stroke:var(--grid);stroke-width:1}
+
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:14px 16px;border-top:1px solid var(--line)}
+.btn{border:2px solid var(--line);background:var(--panel);border-radius:12px;padding:9px 16px;cursor:pointer;font-weight:500;min-height:44px}
+.btn:hover:not(:disabled){border-color:var(--accent)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--on)}
+.dots{display:flex;gap:8px;margin:0 auto 0 4px}
+.dot{width:40px;height:40px;border-radius:50%;border:2px solid var(--line);background:var(--panel);cursor:pointer;font-weight:600;font-size:15px}
+.dot[aria-current="step"]{background:var(--accent);border-color:var(--accent);color:var(--on)}
+.scrub{display:flex;align-items:center;gap:10px;flex:1 1 100%;color:var(--muted);font-size:15px}
+.scrub input{flex:1}
+input[type=range]{accent-color:var(--accent);width:100%;height:28px;margin:0}
+
+.side{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:22px}
+.stepno{margin:0 0 4px;color:var(--muted);font-size:15px}
+h2{font-family:var(--serif);font-weight:700;font-size:28px;line-height:1.2;margin:0 0 10px}
+#stepText{margin:0;font-size:18px}
+.work{margin-top:16px;padding:14px 16px;border-left:6px solid var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--panel));border-radius:0 14px 14px 0;font-family:var(--serif);font-size:22px;line-height:1.65}
+.work[hidden]{display:none}
+.work .ln{margin:2px 0}
+.work .muted{font-family:var(--sans);font-size:15px;color:var(--muted);margin-top:8px}
+.work .formula{font-size:30px;font-weight:700;margin:2px 0 4px}
+.work .result{font-weight:700;font-size:26px}
+.n{font-weight:700;background:linear-gradient(transparent 60%,color-mix(in srgb,var(--accent) 38%,transparent) 60%);padding:0 2px}
+.sizes{margin:20px 0 0;padding:16px 0 0;border:0;border-top:1px solid var(--line)}
+.sizes legend{padding:0 8px 0 0;font-weight:600;font-size:16px;color:var(--muted)}
+.seg{display:flex;gap:8px;margin:6px 0 12px}
+.seg .btn{flex:1;padding:8px 10px}
+.seg .btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on)}
+.sl{display:grid;grid-template-columns:1fr auto;align-items:center;margin:10px 0 0;font-size:16px}
+.sl output{font-weight:600}
+.sl input{grid-column:1/-1}
+
+/* svg */
+svg text{font-family:var(--sans)}
+.lbl{font-size:20px;font-weight:500;fill:var(--ink);paint-order:stroke;stroke:var(--paper);stroke-width:6px;stroke-linejoin:round}
+.note{font-size:19px;font-style:italic;fill:var(--muted);paint-order:stroke;stroke:var(--paper);stroke-width:6px;stroke-linejoin:round}
+.big{font-family:var(--serif);font-size:48px;font-weight:700;fill:var(--ink);paint-order:stroke;stroke:var(--paper);stroke-width:9px;stroke-linejoin:round}
+.cnt{font-size:16px;font-weight:600;fill:var(--paper)}
+.pill{fill:var(--ink)}
+.ghost{fill:var(--accent);fill-opacity:.16;stroke:var(--accent);stroke-width:3;stroke-linejoin:round}
+.frame{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-dasharray:9 6;stroke-linejoin:round}
+.main{fill:var(--accent);fill-opacity:.85;stroke:color-mix(in srgb,var(--accent) 70%,#000);stroke-width:3;stroke-linejoin:round}
+.cut{fill:url(#hatchcut);stroke:color-mix(in srgb,var(--cut) 75%,#000);stroke-width:3;stroke-linejoin:round}
+.hatchbg{fill:var(--cut);fill-opacity:.32}
+.hatchl2{stroke:var(--cut);stroke-width:4;stroke-opacity:.95}
+.hole{fill:url(#hatch);stroke:var(--cut);stroke-width:4.5;stroke-dasharray:1 9;stroke-linecap:round;stroke-linejoin:round}
+.hatchl{stroke:var(--cut);stroke-width:3;stroke-opacity:.6}
+.hint{color:var(--muted);font-size:15px}
+.alt{stroke:var(--ink);stroke-width:2.5;stroke-dasharray:8 6}
+.ra{fill:none;stroke:var(--ink);stroke-width:2.5}
+.dim line{stroke:var(--muted);stroke-width:2.5}
+.sq{fill:var(--accent);fill-opacity:.3;stroke:var(--paper);stroke-width:2}
+.sq.hi{fill-opacity:.78}
+.outline{fill:none;stroke:var(--accent);stroke-width:4}
+
+@media (max-width:980px){
+  .stage{grid-template-columns:1fr}
+  .dots{margin-left:0}
+}
+@media (max-width:560px){
+  .top{padding-top:16px}
+  .tab{padding:9px 14px;font-size:16px}
+  .dot{width:38px;height:38px}
+}
+.pick{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.pick .or{color:var(--muted);font-size:16px;margin:0 2px 0 8px}
+.dim.cb line{stroke:var(--cb)} .dim.ca line{stroke:var(--ca)} .dim.ch line{stroke:var(--ch)}
+.lbl.cb{fill:var(--cb)} .lbl.ca{fill:var(--ca)} .lbl.ch{fill:var(--ch)}
+.vb,.va,.vh{font-weight:700}
+.vb,.n.cb{color:var(--cb)} .va,.n.ca{color:var(--ca)} .vh,.n.ch{color:var(--ch)}
+.legend{display:flex;gap:18px;flex-wrap:wrap;padding:10px 16px;border-top:1px solid var(--line);font-size:15px;color:var(--muted)}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:6px;vertical-align:-2px}
+.tools{display:flex;gap:8px;margin:4px 0 0}
+.rectg{fill:var(--rc);fill-opacity:.18;stroke:var(--rc);stroke-width:3.5;stroke-linejoin:round}
+.ig{stroke:var(--rc);stroke-opacity:.35;stroke-width:1.5}
+.cutline{stroke:var(--ink);stroke-width:4;stroke-linecap:round}
+.knife{fill:var(--ink);stroke:var(--paper);stroke-width:3}
+.dotsw{border:2px dotted var(--cut);background:transparent}
+.work{transition:opacity .3s}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>One rectangle, every area formula</h1>
+  <p class="sub">Set the base and height. Then cut the rectangle into a new shape.</p>
+  <div class="pick" id="pick" role="group" aria-label="Choose a shape"></div>
+</header>
+
+<main class="stage">
+  <section class="board" aria-label="Simulation">
+    <svg id="cv" role="img" aria-label="Diagram showing how the shape is made from a rectangle" viewBox="0 0 1000 520"></svg>
+    <div class="legend"><span><i style="background:var(--accent)"></i>The shape</span><span><i style="background:repeating-linear-gradient(45deg,color-mix(in srgb,var(--cut) 35%,transparent) 0 3px,var(--cut) 3px 5px)"></i>The part we cut</span><span><i class="dotsw" style="background:repeating-linear-gradient(45deg,transparent 0 3px,color-mix(in srgb,var(--cut) 60%,transparent) 3px 5px)"></i>Shaded, dotted: where it was cut from</span></div>
+    <div class="controls">
+      <button class="btn pri" id="replay">Replay</button>
+      <button class="btn" id="stop">Stop</button>
+      <span class="hint">Space = play / pause</span>
+      <label class="scrub"><span>Scrub</span><input type="range" id="scrub" min="0" max="1000" value="1000" aria-label="Scrub the animation"></label>
+    </div>
+  </section>
+
+  <aside class="side">
+    <h2 id="stepTitle"></h2>
+    <p id="stepText"></p>
+    <div class="work" id="work" hidden></div>
+    <fieldset class="sizes" id="sizes"><legend>Try other sizes</legend></fieldset>
+  </aside>
+</main>
+
+<script>
+(() => {
+const $ = s => document.querySelector(s);
+const f = v => Number.isInteger(v) ? String(v) : String(+v.toFixed(2));
+const n = (v, c='') => `<b class="n ${c}">${f(v)}</b>`;
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const ease = t => t < .5 ? 2*t*t : 1 - Math.pow(-2*t + 2, 2) / 2;
+const sg = (t,a,b) => ease(clamp((t-a)/(b-a), 0, 1));
+const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const B = '<span class="vb">b</span>', A_ = '<span class="va">a</span>', H = '<span class="vh">h</span>';
+
+const MODES = [
+  {id:'rect', name:'Rectangle',     color:'#2E6BE6', on:'#FFFFFF', icon:'<rect x="2" y="5" width="19" height="12" rx="1"/>'},
+  {id:'par',  name:'Parallelogram', color:'#0E8A62', on:'#FFFFFF', icon:'<path d="M2 17 L15 17 L22 5 L9 5 Z"/>'},
+  {id:'tri',  name:'Triangle',      color:'#F0A30A', on:'#16223B', icon:'<path d="M2 18 L21 18 L2 4 Z"/>'},
+  {id:'trap', name:'Trapezium',     color:'#7C4DDB', on:'#FFFFFF', icon:'<path d="M2 17 L22 17 L15 5 L2 5 Z"/>'}
+];
+const DUR = {par:5500, tri:8000, trap:8000};
+const P = {b:6, h:4, s:2, a:2};
+const S = {m:0, t:1};
+const smax = () => Math.max(1, Math.floor(P.b/2));
+const amax = () => Math.max(1, Math.ceil(P.b/2) - 1);
+function fix(){ P.s = clamp(P.s, 1, smax()); P.a = clamp(P.a, 1, amax()); }
+
+/* ---------- drawing helpers ---------- */
+let VW = 1000, VH = 520, Lx = {u:40, ox:0, oy:0};
+const X = x => Lx.ox + x*Lx.u;
+const Y = y => Lx.oy - y*Lx.u;
+/* same layout for every shape, so the rectangle never moves */
+function layout(){
+  const narrow = window.innerWidth < 700;
+  VW = narrow ? 640 : 1000; VH = narrow ? 600 : 520;
+  const W = P.b + smax();
+  const availW = VW - (narrow ? 110 : 150), availH = VH - (narrow ? 250 : 215);
+  const u = Math.min(availW/W, availH/P.h);
+  Lx = {u, ox:(VW - W*u)/2, oy:(VH + P.h*u)/2 - 4};
+}
+const pt = (x,y) => `${X(x).toFixed(1)},${Y(y).toFixed(1)}`;
+const poly = (pts, cls, style='') => `<polygon class="${cls}" points="${pts.map(p => pt(p[0],p[1])).join(' ')}" style="${style}"/>`;
+const ln = (x1,y1,x2,y2,cls,style='') => `<line class="${cls}" x1="${X(x1)}" y1="${Y(y1)}" x2="${X(x2)}" y2="${Y(y2)}" style="${style}"/>`;
+const txt = (x,y,s,cls='lbl',anchor='middle',extra='') => `<text class="${cls}" x="${x}" y="${y}" text-anchor="${anchor}" ${extra}>${s}</text>`;
+const segLabel = (name, val, wUnits) => wUnits*Lx.u > 100 ? `${name} = ${val} cm` : `${name} = ${val}`;
+const shift = (dx, dy, inner, op=1) => `<g style="opacity:${op}" transform="translate(${(dx*Lx.u).toFixed(2)} ${(-dy*Lx.u).toFixed(2)})">${inner}</g>`;
+
+function dimBottom(x1,x2,label,cls='',op=1,row=0){
+  const y = Y(0) + 26 + row*42, a = X(x1), b = X(x2);
+  return `<g style="opacity:${op}"><g class="dim ${cls}"><line x1="${a}" y1="${y}" x2="${b}" y2="${y}"/><line x1="${a}" y1="${y-7}" x2="${a}" y2="${y+7}"/><line x1="${b}" y1="${y-7}" x2="${b}" y2="${y+7}"/></g>${txt((a+b)/2, y+30, label, 'lbl '+cls)}</g>`;
+}
+function dimTop(x1,x2,yw,label,cls='',op=1,row=0){
+  const y = Y(yw) - 24 - row*42, a = X(x1), b = X(x2);
+  return `<g style="opacity:${op}"><g class="dim ${cls}"><line x1="${a}" y1="${y}" x2="${b}" y2="${y}"/><line x1="${a}" y1="${y-7}" x2="${a}" y2="${y+7}"/><line x1="${b}" y1="${y-7}" x2="${b}" y2="${y+7}"/></g>${txt((a+b)/2, y-12, label, 'lbl '+cls)}</g>`;
+}
+function dimLeft(h,label,cls='ch',op=1){
+  const x = X(0) - 30, y1 = Y(0), y2 = Y(h);
+  return `<g style="opacity:${op}"><g class="dim ${cls}"><line x1="${x}" y1="${y1}" x2="${x}" y2="${y2}"/><line x1="${x-7}" y1="${y1}" x2="${x+7}" y2="${y1}"/><line x1="${x-7}" y1="${y2}" x2="${x+7}" y2="${y2}"/></g><text class="lbl ${cls}" transform="translate(${x-12} ${(y1+y2)/2}) rotate(-90)" text-anchor="middle">${label}</text></g>`;
+}
+function rightAngle(fx, fy, dx=1, dy=1, op=1){
+  const m = Math.min(14, Lx.u*.3), x = X(fx), y = Y(fy);
+  return `<path class="ra" style="opacity:${op}" d="M${x+dx*m} ${y} V${y-dy*m} H${x}"/>`;
+}
+/* copy turns 180° about world point Pv while sliding; progress e */
+function piece(pts, Pv, e, cls, style=''){
+  const gx = pts.reduce((s,p)=>s+p[0],0)/pts.length, gy = pts.reduce((s,p)=>s+p[1],0)/pts.length;
+  const dx = 2*(Pv[0]-gx)*Lx.u*e, dy = -2*(Pv[1]-gy)*Lx.u*e;
+  return `<g transform="translate(${dx.toFixed(2)} ${dy.toFixed(2)}) rotate(${(180*e).toFixed(2)} ${X(gx).toFixed(2)} ${Y(gy).toFixed(2)})">${poly(pts, cls, style)}</g>`;
+}
+function startRect(){
+  const {b, h} = P;
+  let s = poly([[0,0],[b,0],[b,h],[0,h]], 'rectg');
+  for (let i=1;i<b;i++) s += ln(i,0,i,h,'ig');
+  for (let j=1;j<h;j++) s += ln(0,j,b,j,'ig');
+  return s;
+}
+function cutLine(x1,y1,x2,y2,p,op){
+  const x = x1 + (x2-x1)*p, y = y1 + (y2-y1)*p;
+  return `<g style="opacity:${op}">${ln(x1,y1,x,y,'cutline')}${p < 1 ? `<circle class="knife" cx="${X(x)}" cy="${Y(y)}" r="8"/>` : ''}</g>`;
+}
+
+/* ---------- scenes (t runs 0 → 1 across one slide) ---------- */
+function sceneRect(t){
+  const {b, h} = P, A = b*h;
+  let s = startRect();
+  s += `<rect class="outline" x="${X(0)}" y="${Y(h)}" width="${b*Lx.u}" height="${h*Lx.u}"/>`;
+  s += dimBottom(0, b, `b = ${b} cm`, 'cb') + dimLeft(h, `h = ${h} cm`, 'ch');
+  s += txt(X(b/2), Y(h/2) + 16, `${A} cm²`, 'big');
+  return s;
+}
+
+function scenePar(t){
+  const {b, h, s:sl} = P;
+  const cut = sg(t,0,.28), show = sg(t,.22,.3), slide = sg(t,.34,.78), fin = sg(t,.82,1);
+  const Rm = [[0,0],[b,0],[b,h],[sl,h]], T = [[0,0],[0,h],[sl,h]];
+  let s = startRect();
+  s += poly(Rm, 'main', `opacity:${show}`);
+  s += poly(T, 'hole', `opacity:${sg(t,.34,.42)}`);
+  s += `<g transform="translate(${(b*Lx.u*slide).toFixed(2)} 0)">${poly(T, 'cut', `opacity:${show*(1-fin)}`)}${poly(T, 'main', `opacity:${fin}`)}</g>`;
+  s += cutLine(sl, h, 0, 0, cut, 1 - sg(t,.32,.4));
+  s += `<g style="opacity:${fin}">${ln(sl,0,sl,h,'alt')}</g>`;
+  s += txt(X(b/2), Y(h/2) + 16, `${b*h} cm²`, 'big', 'middle', `style="opacity:${1-sg(t,0,.1)}"`);
+  s += dimBottom(0, b, `b = ${b} cm`, 'cb') + dimLeft(h, `h = ${h} cm`, 'ch');
+  return s;
+}
+
+/* triangle and trapezium share one story: cut, remove (dotted), copy turns 180° into the dotted part */
+function sceneHalf(t, kept, gone, cutFrom, cutTo, normal, extra){
+  const {b, h} = P;
+  const cut = sg(t,0,.28), show = sg(t,.22,.3), away = sg(t,.32,.5), copy = sg(t,.55,.88), done = sg(t,.9,1);
+  let s = startRect();
+  s += poly(kept, 'main', `opacity:${show}`);
+  s += shift(normal[0]*1.3*away, normal[1]*1.3*away, poly(gone, 'cut', ''), show*(1-away));
+  s += poly(gone, 'hole', `opacity:${away}`);
+  s += cutLine(cutFrom[0], cutFrom[1], cutTo[0], cutTo[1], cut, 1 - sg(t,.32,.42));
+  s += piece(kept, [b/2, h/2], copy, 'cut', `fill-opacity:.7;opacity:${sg(t,.52,.58)}`);
+  s += txt(X(b/2), Y(h/2) + 16, `${b*h} cm²`, 'big', 'middle', `style="opacity:${1-sg(t,0,.1)}"`);
+  s += extra(show, away, done);
+  return s;
+}
+function sceneTri(t){
+  const {b, h} = P;
+  const kept = [[0,0],[b,0],[0,h]], gone = [[b,0],[b,h],[0,h]];
+  const nl = Math.hypot(h, b), normal = [h/nl, b/nl];
+  return sceneHalf(t, kept, gone, [0,h], [b,0], normal, (show, away, done) =>
+    rightAngle(0, 0, 1, 1, show)
+    + txt(X(b/3), Y(h/3) + 16, '½', 'big', 'middle', `style="opacity:${done}"`)
+    + txt(X(2*b/3), Y(2*h/3) + 16, '½', 'big', 'middle', `style="opacity:${done}"`)
+    + dimBottom(0, b, `b = ${b} cm`, 'cb') + dimLeft(h, `h = ${h} cm`, 'ch'));
+}
+function sceneTrap(t){
+  const {b:base, h, a} = P, c = base - a;
+  const kept = [[0,0],[c,0],[a,h],[0,h]], gone = [[c,0],[base,0],[base,h],[a,h]];
+  const nl = Math.hypot(h, c - a), normal = [h/nl, (c-a)/nl];
+  return sceneHalf(t, kept, gone, [a,h], [c,0], normal, (show, away, done) => {
+    const whole = 1 - sg(t,.3,.45), part = sg(t,.35,.5);
+    return rightAngle(0, 0, 1, 1, show) + rightAngle(0, h, 1, -1, show)
+      + txt(X(base/4), Y(h/2) + 16, '½', 'big', 'middle', `style="opacity:${done}"`)
+      + txt(X(3*base/4), Y(h/2) + 16, '½', 'big', 'middle', `style="opacity:${done}"`)
+      + dimBottom(0, base, `a + b = ${base} cm`, '', whole)
+      + dimBottom(0, c, segLabel('b', c, c), 'cb', part)
+      + dimTop(0, a, h, segLabel('a', a, a), 'ca', part)
+      + dimBottom(c, base, segLabel('a', a, a), 'ca', done)
+      + dimTop(a, base, h, segLabel('b', c, c), 'cb', done)
+      + dimTop(0, base, h, `a + b = ${base} cm`, '', done, 1)
+      + dimLeft(h, `h = ${h} cm`, 'ch');
+  });
+}
+const SCENES = {rect:sceneRect, par:scenePar, tri:sceneTri, trap:sceneTrap};
+
+/* ---------- panel text ---------- */
+function info(id, t){
+  const {b, h, a} = P, R = b*h;
+  if (id === 'rect') return {
+    title:'Area of a rectangle',
+    text: b === h ? 'This is a square: base and height are equal. Change the sliders, then choose a shape to cut it into.'
+                  : 'Change the base and the height. Each grid square is 1 cm². Then choose a shape to cut it into.',
+    work:`<div class="formula">A = ${B} × ${H}</div><div class="ln">= ${n(b,'cb')} × ${n(h,'ch')}</div><div class="ln result">= ${n(R)} cm²</div>`, show:1};
+  const done = sg(t,.88,1);
+  if (id === 'par') return {
+    title:'Area of a parallelogram',
+    text: t < .3 ? 'Cut a triangle from the left corner.' : t < .8 ? 'Place it on the other side.' : 'Same base and same height, so the area is the same as the rectangle.',
+    work:`<div class="formula">A = ${B} × ${H}</div><div class="ln">= ${n(b,'cb')} × ${n(h,'ch')}</div><div class="ln result">= ${n(R)} cm²</div><div class="ln muted">Drag the slant slider: the area does not change.</div>`, show:done};
+  if (id === 'tri') return {
+    title:'Area of a triangle',
+    text: t < .3 ? 'Cut along the diagonal.' : t < .55 ? 'The cut part is removed (dotted line). What is left is a triangle.' : t < .9 ? 'Copy the triangle and turn it 180°. It fits the dotted part exactly.' : 'Two identical triangles make the rectangle, so one triangle is half of it.',
+    work:`<div class="ln">Rectangle = ${n(b,'cb')} × ${n(h,'ch')} = ${n(R)}</div><div class="formula">A = ½ × ${B} × ${H}</div><div class="ln">= ½ × ${n(b,'cb')} × ${n(h,'ch')}</div><div class="ln result">= ${n(R/2)} cm²</div>`, show:done};
+  const c = b - a;
+  return {
+    title:'Area of a trapezium',
+    text: t < .3 ? 'Make one slanted cut from the top edge to the bottom edge.' : t < .55 ? 'The cut part is removed (dotted line). What is left is a trapezium with parallel sides a and b.' : t < .9 ? 'Copy the trapezium and turn it 180°. It fits the dotted part exactly.' : 'Two identical trapeziums make the rectangle, so one trapezium is half of it.',
+    work:`<div class="ln">Rectangle = (${n(a,'ca')} + ${n(c,'cb')}) × ${n(h,'ch')} = ${n(R)}</div><div class="formula">A = ½ × (${A_} + ${B}) × ${H}</div><div class="ln">= ½ × (${n(a,'ca')} + ${n(c,'cb')}) × ${n(h,'ch')}</div><div class="ln result">= ${n(R/2)} cm²</div><div class="ln muted">a + b is the base of the rectangle.</div>`, show:done};
+}
+
+/* ---------- controls ---------- */
+const DEFS = {
+  rect:() => [{k:'b', label:'Base b', min:3, max:10}, {k:'h', label:'Height h', min:2, max:8}],
+  par:() => [{k:'b', label:'Base b', min:3, max:10}, {k:'h', label:'Height h', min:2, max:8}, {k:'s', label:'Slant', min:1, max:smax(), plain:true}],
+  tri:() => [{k:'b', label:'Base b', min:3, max:10}, {k:'h', label:'Height h', min:2, max:8}],
+  trap:() => [{k:'b', label:'Rectangle base (a + b)', min:3, max:10}, {k:'h', label:'Height h', min:2, max:8}, {k:'a', label:'Short side a', min:1, max:amax(), fmt:() => `${P.a} cm (b = ${P.b - P.a} cm)`}]
+};
+let inputs = [];
+function buildControls(){
+  const box = $('#sizes'), id = MODES[S.m].id;
+  box.innerHTML = '<legend>Change the size</legend>';
+  inputs = DEFS[id]().map(d => {
+    const wrap = document.createElement('label'); wrap.className = 'sl';
+    const name = document.createElement('span'); name.textContent = d.label;
+    const out = document.createElement('output');
+    const inp = document.createElement('input'); inp.type = 'range'; inp.step = 1;
+    inp.oninput = () => { P[d.k] = +inp.value; fix(); syncControls(); draw(); };
+    wrap.append(name, out, inp); box.appendChild(wrap);
+    return {d, inp, out};
+  });
+  if (id === 'rect'){
+    const tools = document.createElement('div'); tools.className = 'tools';
+    const bt = document.createElement('button'); bt.className = 'btn'; bt.textContent = 'Make it a square';
+    bt.onclick = () => { const v = clamp(P.b, 3, 8); P.b = v; P.h = v; fix(); syncControls(); draw(); };
+    tools.appendChild(bt); box.appendChild(tools);
+  }
+  syncControls();
+}
+function syncControls(){
+  const defs = DEFS[MODES[S.m].id]();
+  inputs.forEach((c, i) => {
+    const d = defs[i];
+    c.inp.min = d.min; c.inp.max = d.max; c.inp.value = P[d.k];
+    c.out.textContent = d.fmt ? d.fmt() : d.plain ? `${P[d.k]}` : `${P[d.k]} cm`;
+  });
+}
+
+/* ---------- render ---------- */
+const svg = $('#cv');
+function draw(){
+  const m = MODES[S.m], id = m.id;
+  layout();
+  const inner = SCENES[id](S.t);
+  svg.setAttribute('viewBox', `0 0 ${VW} ${VH}`);
+  svg.innerHTML = `<defs><pattern id="hatchcut" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="hatchbg" width="12" height="12"/><line class="hatchl2" x1="0" y1="0" x2="0" y2="12"/></pattern><pattern id="hatch" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line class="hatchl" x1="0" y1="0" x2="0" y2="12"/></pattern><pattern id="g" x="${Lx.ox}" y="${Lx.oy}" width="${Lx.u}" height="${Lx.u}" patternUnits="userSpaceOnUse"><path class="gridl" d="M0 0H${Lx.u}M0 0V${Lx.u}"/></pattern></defs><rect width="${VW}" height="${VH}" fill="url(#g)"/>` + inner;
+  const i = info(id, S.t);
+  $('#stepTitle').textContent = i.title;
+  $('#stepText').textContent = i.text;
+  const wk = $('#work'); wk.hidden = false; wk.innerHTML = i.work; wk.style.opacity = String(0.15 + 0.85*i.show);
+  $('#scrub').value = Math.round(S.t * 1000);
+  $('#scrub').disabled = id === 'rect'; $('#replay').disabled = id === 'rect';
+}
+
+/* ---------- animation ---------- */
+let raf = 0, running = false;
+function setBtn(){
+  const id = MODES[S.m].id, b = $('#stop');
+  b.textContent = running ? 'Stop' : 'Play';
+  b.disabled = id === 'rect';
+}
+function run(from){
+  cancelAnimationFrame(raf);
+  const id = MODES[S.m].id;
+  if (id === 'rect' || reduce){ running = false; S.t = 1; draw(); setBtn(); return; }
+  const dur = DUR[id], t0 = performance.now() - from*dur;
+  running = true; setBtn();
+  const tick = now => {
+    S.t = Math.min(1, (now - t0) / dur); draw();
+    if (S.t < 1) raf = requestAnimationFrame(tick); else { running = false; setBtn(); }
+  };
+  S.t = from; draw(); raf = requestAnimationFrame(tick);
+}
+function play(){ run(0); }
+function pause(){ cancelAnimationFrame(raf); running = false; setBtn(); }
+function toggle(){
+  if (MODES[S.m].id === 'rect') return;
+  if (running) pause(); else if (S.t >= 1) play(); else run(S.t);
+}
+function selectMode(i){
+  cancelAnimationFrame(raf); running = false;
+  S.m = i;
+  const m = MODES[i], root = document.documentElement.style;
+  root.setProperty('--accent', m.color); root.setProperty('--on', m.on);
+  document.querySelectorAll('.tab').forEach((b, j) => b.setAttribute('aria-selected', String(j === i)));
+  buildControls();
+  play();
+}
+
+/* ---------- wire up ---------- */
+MODES.forEach((t, i) => {
+  if (i === 1){ const o = document.createElement('span'); o.className = 'or'; o.textContent = 'Cut it into a'; $('#pick').appendChild(o); }
+  const b = document.createElement('button');
+  b.className = 'tab'; b.setAttribute('aria-selected', 'false'); b.style.setProperty('--c', t.color); b.style.setProperty('--o', t.on);
+  b.innerHTML = `<svg viewBox="0 0 24 22" aria-hidden="true">${t.icon}</svg><span>${t.name}</span>`;
+  b.onclick = () => selectMode(i);
+  $('#pick').appendChild(b);
+});
+$('#replay').onclick = () => play();
+$('#stop').onclick = () => toggle();
+$('#scrub').oninput = ev => { pause(); S.t = ev.target.value / 1000; draw(); };
+document.addEventListener('keydown', ev => {
+  if (ev.code !== 'Space') return;
+  ev.preventDefault();
+  if (!ev.repeat) toggle();
+});
+document.addEventListener('keyup', ev => { if (ev.code === 'Space') ev.preventDefault(); });
+window.addEventListener('resize', () => draw());
+
+window.__area = {S, P, SCENES, info, selectMode, draw, fix};
+selectMode(0);
+})();
+</script>
+</body>
+</html>

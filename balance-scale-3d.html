@@ -1,0 +1,3525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3D Balance Scale — Algebraic Equation Studio</title>
+<style>
+  :root {
+    --peach-top: #fce7d4;
+    --peach-mid: #f7d4bc;
+    --peach-deep: #ecc0ab;
+    --ink: #352b44;
+    --ink-soft: #6c617d;
+    --ink-muted: #9388a6;
+    --lav: #94a3df;
+    --lav-deep: #7282c8;
+    --lav-soft: #eef0fb;
+    --coral: #f07b74;
+    --coral-deep: #d95d56;
+    --coral-soft: #fff0ee;
+    --pearl: #67b7d8;
+    --pearl-soft: #ebf7fc;
+    --violet: #9e7ce0;
+    --violet-soft: #f3ecff;
+    --mint: #42a67d;
+    --mint-soft: #e7f7ef;
+    --amber: #e2993b;
+    --amber-soft: #fff6e6;
+    --glass: rgba(255, 251, 247, 0.78);
+    --glass-strong: rgba(255, 252, 249, 0.90);
+    --glass-border: rgba(255, 255, 255, 0.85);
+    --shadow-soft: 0 12px 34px rgba(133, 93, 78, 0.12), 0 2px 8px rgba(133, 93, 78, 0.06);
+    --shadow-pill: 0 4px 14px rgba(133, 93, 78, 0.10);
+    --radius-lg: 22px;
+    --radius-md: 15px;
+    --radius-sm: 10px;
+    --font-sans: 'Plus Jakarta Sans', 'Nunito', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'JetBrains Mono', 'SFMono-Regular', Menlo, Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    font-family: var(--font-sans);
+    color: var(--ink);
+    background:
+      radial-gradient(ellipse 90% 70% at 30% 10%, var(--peach-top) 0%, var(--peach-mid) 56%, var(--peach-deep) 100%);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app-shell {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 12px 16px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* HEADER */
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--glass);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1.5px solid var(--glass-border);
+    border-radius: var(--radius-lg);
+    padding: 10px 16px;
+    box-shadow: var(--shadow-soft);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .brand-orb {
+    width: 40px;
+    height: 40px;
+    border-radius: 13px;
+    background: linear-gradient(135deg, #b2bff0 0%, #f4998e 55%, #f8d888 100%);
+    display: grid;
+    place-items: center;
+    box-shadow: inset 0 2px 4px rgba(255,255,255,0.7), 0 6px 14px rgba(155, 118, 130, 0.22);
+    font-size: 20px;
+    color: #fff;
+    font-weight: 800;
+  }
+  .brand-title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+  .brand-sub {
+    margin: 2px 0 0;
+    font-size: 12px;
+    color: var(--ink-soft);
+    font-weight: 500;
+  }
+
+  .eq-loader {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1 1 320px;
+    max-width: 520px;
+  }
+  .eq-input-wrap {
+    flex: 1;
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  .eq-input {
+    width: 100%;
+    border: 1.5px solid rgba(148, 163, 223, 0.45);
+    background: rgba(255, 255, 255, 0.85);
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 16px;
+    font-weight: 700;
+    padding: 9px 14px;
+    border-radius: 12px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .eq-input:focus {
+    border-color: var(--lav-deep);
+    box-shadow: 0 0 0 4px rgba(148, 163, 223, 0.22);
+  }
+
+  button {
+    font-family: var(--font-sans);
+    font-weight: 700;
+    font-size: 13px;
+    border: none;
+    border-radius: 11px;
+    padding: 9px 15px;
+    cursor: pointer;
+    transition: transform 0.12s cubic-bezier(.34,1.56,.64,1), box-shadow 0.18s ease, background 0.18s ease, opacity 0.15s;
+    user-select: none;
+  }
+  button:active:not(:disabled) { transform: scale(0.96); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .btn-clay-primary {
+    background: linear-gradient(180deg, #8b9ce0 0%, #6f80cc 100%);
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(111, 128, 204, 0.34), inset 0 1px 1px rgba(255,255,255,0.45);
+  }
+  .btn-clay-primary:hover:not(:disabled) {
+    box-shadow: 0 6px 18px rgba(111, 128, 204, 0.44), inset 0 1px 1px rgba(255,255,255,0.55);
+    transform: translateY(-1px);
+  }
+  .btn-clay-coral {
+    background: linear-gradient(180deg, #f58d86 0%, #e16961 100%);
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(225, 105, 97, 0.32), inset 0 1px 1px rgba(255,255,255,0.45);
+  }
+  .btn-clay-coral:hover:not(:disabled) { transform: translateY(-1px); }
+  .btn-clay-mint {
+    background: linear-gradient(180deg, #52bc90 0%, #389d73 100%);
+    color: #fff;
+    box-shadow: 0 4px 14px rgba(56, 157, 115, 0.34), inset 0 1px 1px rgba(255,255,255,0.45);
+  }
+  .btn-clay-mint:hover:not(:disabled) { transform: translateY(-1px); }
+  .btn-soft {
+    background: rgba(255, 255, 255, 0.78);
+    color: var(--ink);
+    border: 1.5px solid rgba(148, 163, 223, 0.32);
+    box-shadow: 0 2px 6px rgba(133, 93, 78, 0.06);
+  }
+  .btn-soft:hover:not(:disabled) {
+    background: #fff;
+    border-color: var(--lav);
+  }
+  .icon-btn {
+    padding: 8px 11px;
+    font-size: 14px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  /* CHALLENGE STRIP */
+  .presets-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 2px 2px 4px;
+    scrollbar-width: thin;
+  }
+  .presets-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink-soft);
+    white-space: nowrap;
+    margin-right: 2px;
+  }
+  .preset-pill {
+    white-space: nowrap;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 700;
+    background: rgba(255, 252, 248, 0.75);
+    border: 1.5px solid rgba(255, 255, 255, 0.9);
+    color: var(--ink-soft);
+    box-shadow: 0 2px 8px rgba(133, 93, 78, 0.07);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .preset-pill:hover {
+    background: #fff;
+    color: var(--ink);
+    transform: translateY(-1px);
+  }
+  .preset-pill.active {
+    background: var(--ink);
+    color: #fff;
+    border-color: var(--ink);
+    box-shadow: 0 5px 14px rgba(53, 43, 68, 0.25);
+  }
+  .preset-pill .lvl {
+    font-size: 10.5px;
+    opacity: 0.75;
+    font-weight: 600;
+  }
+  .preset-pill .eq-code { font-family: var(--font-mono); }
+
+  .err-banner {
+    display: none;
+    background: var(--coral-soft);
+    border: 1.5px solid rgba(240, 123, 116, 0.5);
+    color: var(--coral-deep);
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 8px 14px;
+    border-radius: 12px;
+  }
+  .err-banner.show { display: block; }
+
+  /* MAIN GRID */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+    align-items: start;
+  }
+  @media (min-width: 980px) {
+    .main-grid {
+      grid-template-columns: minmax(0, 1.58fr) minmax(330px, 0.92fr);
+    }
+  }
+
+  /* STAGE PANEL */
+  .stage-card {
+    position: relative;
+    background: linear-gradient(180deg, rgba(255,248,242,0.55) 0%, rgba(255,243,234,0.40) 100%);
+    border: 1.5px solid var(--glass-border);
+    border-radius: 26px;
+    box-shadow: var(--shadow-soft);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* SYNCHRONIZED EQUATION HEADER OVER 3D STAGE */
+  .eq-bridge-header {
+    padding: 14px 18px 10px;
+    background: linear-gradient(180deg, rgba(255, 252, 248, 0.88) 0%, rgba(255, 252, 248, 0.45) 100%);
+    border-bottom: 1px solid rgba(255,255,255,0.7);
+    z-index: 4;
+  }
+  .eq-aligned-row {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 10px;
+  }
+  .eq-side-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .side-caption {
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+  .term-pills {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-height: 40px;
+  }
+  .term-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 12px;
+    border-radius: 12px;
+    font-family: var(--font-mono);
+    font-size: 20px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: transform 0.16s cubic-bezier(.34,1.56,.64,1), box-shadow 0.16s ease, background 0.16s;
+    border: 2px solid transparent;
+    user-select: none;
+  }
+  .term-chip.kind-x {
+    background: var(--coral-soft);
+    color: #c84b44;
+    border-color: rgba(240, 123, 116, 0.45);
+  }
+  .term-chip.kind-xn {
+    background: var(--violet-soft);
+    color: #6d47b8;
+    border-color: rgba(158, 124, 224, 0.5);
+    border-style: dashed;
+  }
+  .term-chip.kind-c {
+    background: var(--pearl-soft);
+    color: #217799;
+    border-color: rgba(103, 183, 216, 0.5);
+  }
+  .term-chip.kind-cn {
+    background: var(--violet-soft);
+    color: #6d47b8;
+    border-color: rgba(158, 124, 224, 0.5);
+    border-style: dashed;
+  }
+  .term-chip.kind-zero {
+    background: rgba(255,255,255,0.65);
+    color: var(--ink-muted);
+    border-color: rgba(147, 136, 166, 0.28);
+  }
+  .term-chip:hover, .term-chip.glow {
+    transform: translateY(-2px) scale(1.07);
+    box-shadow: 0 6px 16px rgba(133, 93, 78, 0.16);
+  }
+  .term-chip.kind-x.glow { background: #ffe0dd; border-color: var(--coral); }
+  .term-chip.kind-c.glow { background: #d8f1fb; border-color: var(--pearl); }
+  .term-chip.kind-xn.glow, .term-chip.kind-cn.glow { background: #e8dcff; border-color: var(--violet); }
+  .term-dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 3px;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+  .term-dot.orb { border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffffff, #b4e8f8 45%, #d6b6f6 85%); border: 1px solid rgba(103,183,216,0.6); }
+  .term-dot.cube { background: linear-gradient(135deg, #ffaba4, #e56a62); }
+  .term-dot.balloon { border-radius: 50%; background: radial-gradient(circle at 35% 30%, #efe6ff, #9e7ce0); }
+  .op-join {
+    font-family: var(--font-mono);
+    font-size: 19px;
+    font-weight: 800;
+    color: var(--ink-soft);
+  }
+
+  .fulcrum-badge {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+  }
+  .eq-sign-pill {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-family: var(--font-mono);
+    font-size: 26px;
+    font-weight: 900;
+    background: var(--mint-soft);
+    color: var(--mint);
+    border: 2.5px solid rgba(66, 166, 125, 0.45);
+    box-shadow: 0 4px 14px rgba(66, 166, 125, 0.18);
+    transition: all 0.28s cubic-bezier(.34,1.56,.64,1);
+  }
+  .eq-sign-pill.unbalanced {
+    background: var(--coral-soft);
+    color: var(--coral-deep);
+    border-color: rgba(240, 123, 116, 0.55);
+    box-shadow: 0 4px 16px rgba(240, 123, 116, 0.24);
+    transform: rotate(-8deg) scale(1.06);
+  }
+  .eq-sign-pill.pending {
+    background: var(--amber-soft);
+    color: var(--amber);
+    border-color: rgba(226, 153, 59, 0.5);
+  }
+  .balance-label {
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--mint);
+    white-space: nowrap;
+  }
+  .balance-label.unbalanced { color: var(--coral-deep); }
+  .balance-label.pending { color: var(--amber); }
+
+  /* LIVE ALGEBRAIC STEP BRIDGE RIBBON */
+  .algebra-bridge-ribbon {
+    margin-top: 8px;
+    min-height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink-soft);
+    background: rgba(255, 255, 255, 0.62);
+    border: 1px solid rgba(148, 163, 223, 0.25);
+    border-radius: 11px;
+    padding: 5px 12px;
+    transition: background 0.25s, border-color 0.25s;
+  }
+  .algebra-bridge-ribbon.flash {
+    background: #fff9ee;
+    border-color: rgba(226, 153, 59, 0.45);
+  }
+  .bridge-op {
+    display: inline-block;
+    padding: 1px 7px;
+    border-radius: 6px;
+    background: var(--lav-soft);
+    color: var(--lav-deep);
+    font-weight: 800;
+  }
+  .bridge-op.cancel {
+    background: var(--violet-soft);
+    color: #6d47b8;
+  }
+  .bridge-arrow { color: var(--ink-muted); }
+
+  /* 3D CANVAS VIEWPORT */
+  .canvas-wrap {
+    position: relative;
+    width: 100%;
+    height: 392px;
+    touch-action: none;
+    user-select: none;
+    overflow: hidden;
+  }
+  @media (max-width: 640px) {
+    .canvas-wrap { height: 330px; }
+  }
+  #glCanvas, #overlayCanvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  #overlayCanvas { pointer-events: none; }
+
+  .canvas-tools {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: flex;
+    gap: 6px;
+    z-index: 6;
+  }
+  .mini-pill-btn {
+    padding: 6px 10px;
+    font-size: 11.5px;
+    border-radius: 999px;
+    background: rgba(255, 252, 248, 0.82);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255,255,255,0.9);
+    color: var(--ink-soft);
+    box-shadow: 0 3px 10px rgba(133, 93, 78, 0.10);
+  }
+  .mini-pill-btn:hover { color: var(--ink); background: #fff; }
+
+  .orbit-hint {
+    position: absolute;
+    bottom: 10px;
+    left: 14px;
+    font-size: 11px;
+    font-weight: 600;
+    color: rgba(108, 97, 125, 0.78);
+    background: rgba(255, 251, 246, 0.64);
+    padding: 4px 10px;
+    border-radius: 999px;
+    pointer-events: none;
+    z-index: 5;
+  }
+
+  .hover-tooltip {
+    position: absolute;
+    pointer-events: none;
+    z-index: 12;
+    background: rgba(53, 43, 68, 0.90);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 6px 11px;
+    border-radius: 10px;
+    box-shadow: 0 6px 18px rgba(53, 43, 68, 0.25);
+    transform: translate(-50%, -125%);
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity 0.14s ease;
+  }
+  .hover-tooltip.show { opacity: 1; }
+
+  /* DROP ZONES */
+  .drop-zone-overlay {
+    position: absolute;
+    top: 14px;
+    bottom: 14px;
+    width: calc(50% - 20px);
+    border-radius: 18px;
+    border: 2.5px dashed rgba(114, 130, 200, 0.75);
+    background: rgba(148, 163, 223, 0.14);
+    pointer-events: none;
+    opacity: 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 16px;
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--lav-deep);
+    transition: opacity 0.16s ease;
+    z-index: 7;
+  }
+  .drop-zone-overlay.left { left: 14px; }
+  .drop-zone-overlay.right { right: 14px; }
+  .drop-zone-overlay.show { opacity: 1; }
+
+  /* VICTORY BANNER — SLIM SINGLE-ROW GLASS BAR ABOVE BEAM (ZERO OVERLAP WITH EQUILIBRIUM JEWEL!) */
+  .victory-card {
+    position: absolute;
+    left: 50%;
+    top: 8px;
+    transform: translateX(-50%) translateY(-12px);
+    width: min(96%, 720px);
+    background: rgba(255, 253, 250, 0.94);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1.8px solid rgba(66, 166, 125, 0.55);
+    border-radius: 14px;
+    padding: 7px 12px;
+    box-shadow: 0 10px 24px rgba(56, 120, 92, 0.16);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.28s ease, transform 0.34s cubic-bezier(.34,1.56,.64,1);
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .victory-card.show {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateX(-50%) translateY(0);
+  }
+  .victory-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .victory-title {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 14px;
+    font-weight: 900;
+    color: #217553;
+    white-space: nowrap;
+  }
+  .verify-box {
+    padding: 3px 9px;
+    border-radius: 8px;
+    background: var(--mint-soft);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #1d6346;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .victory-actions {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .victory-actions button {
+    padding: 5px 10px;
+    font-size: 11.5px;
+    border-radius: 9px;
+  }
+
+  /* TACTILE MANIPULATIVE TRAY — SINGLE SLEEK ROW ON DESKTOP */
+  .tray-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 10px 14px;
+    background: rgba(255, 252, 249, 0.86);
+    border-top: 1px solid rgba(255, 255, 255, 0.85);
+  }
+  .tray-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .tray-caption {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: var(--ink-soft);
+    margin-right: 2px;
+  }
+  .piece-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 12px;
+    background: #fff;
+    border: 1.5px solid rgba(148, 163, 223, 0.35);
+    box-shadow: 0 3px 8px rgba(133, 93, 78, 0.08);
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--ink);
+    transition: transform 0.14s cubic-bezier(.34,1.56,.64,1), box-shadow 0.14s;
+  }
+  .piece-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 7px 14px rgba(133, 93, 78, 0.14);
+  }
+  .piece-icon {
+    width: 22px;
+    height: 22px;
+    display: grid;
+    place-items: center;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 900;
+    flex-shrink: 0;
+  }
+  .piece-icon.clay-cube {
+    border-radius: 7px;
+    background: linear-gradient(145deg, #ffaba3 0%, #ed766f 65%, #d65b55 100%);
+    color: #fff;
+    box-shadow: inset 0 2px 3px rgba(255,255,255,0.55), 0 3px 6px rgba(214, 91, 85, 0.28);
+  }
+  .piece-icon.pearl-orb {
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 25%, #ffffff 0%, #c8f0fb 38%, #f3d1f4 72%, #a8c7f0 100%);
+    color: #295e75;
+    box-shadow: inset 0 -2px 4px rgba(134, 155, 219, 0.45), 0 3px 7px rgba(114, 155, 198, 0.3);
+  }
+  .piece-icon.balloon-x {
+    border-radius: 8px;
+    background: radial-gradient(circle at 32% 28%, #efe4ff 0%, #a986e8 65%, #7c56c7 100%);
+    color: #fff;
+    border: 1.5px dashed rgba(255,255,255,0.85);
+    box-shadow: 0 3px 8px rgba(124, 86, 199, 0.28);
+  }
+  .piece-icon.balloon-1 {
+    border-radius: 50%;
+    background: radial-gradient(circle at 32% 28%, #f6efff 0%, #ba96f2 65%, #8b63d4 100%);
+    color: #fff;
+    border: 1.5px dashed rgba(255,255,255,0.85);
+    box-shadow: 0 3px 8px rgba(139, 99, 212, 0.28);
+  }
+
+  .remove-bin {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 11px;
+    border-radius: 12px;
+    border: 2px dashed rgba(147, 136, 166, 0.45);
+    color: var(--ink-soft);
+    font-size: 12px;
+    font-weight: 700;
+    background: rgba(255, 255, 255, 0.45);
+    transition: all 0.16s ease;
+    white-space: nowrap;
+  }
+  .remove-bin.hover {
+    border-color: var(--coral-deep);
+    background: var(--coral-soft);
+    color: var(--coral-deep);
+    transform: scale(1.05);
+  }
+
+  /* RIGHT CONTROL SIDEBAR */
+  .side-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .glass-card {
+    background: var(--glass);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1.5px solid var(--glass-border);
+    border-radius: var(--radius-lg);
+    padding: 13px 15px;
+    box-shadow: var(--shadow-soft);
+  }
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 9px;
+  }
+  .card-title {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+
+  /* TEACHER COACH CARD */
+  .coach-card {
+    background: linear-gradient(135deg, rgba(255, 251, 245, 0.92) 0%, rgba(238, 240, 251, 0.88) 100%);
+    border: 1.5px solid rgba(148, 163, 223, 0.48);
+    border-radius: 18px;
+    padding: 13px 15px;
+    box-shadow: var(--shadow-pill);
+  }
+  .coach-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+  .coach-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    font-weight: 800;
+    color: var(--lav-deep);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .coach-text {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .coach-text code {
+    font-family: var(--font-mono);
+    background: rgba(148, 163, 223, 0.22);
+    padding: 1px 6px;
+    border-radius: 6px;
+    color: #46549c;
+    font-weight: 800;
+  }
+
+  /* MODE TOGGLE */
+  .segmented {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    background: rgba(148, 163, 223, 0.18);
+    padding: 4px;
+    border-radius: 13px;
+    margin-bottom: 10px;
+  }
+  .segmented button {
+    padding: 8px 10px;
+    font-size: 12.5px;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--ink-soft);
+  }
+  .segmented button.active {
+    background: #fff;
+    color: var(--ink);
+    box-shadow: 0 3px 10px rgba(114, 130, 200, 0.22);
+  }
+  .mode-note {
+    margin: 0 0 12px;
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--ink-soft);
+  }
+
+  /* OPERATION BUILDER */
+  .op-builder {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .op-group {
+    display: flex;
+    gap: 3px;
+    background: rgba(148, 163, 223, 0.16);
+    padding: 3px;
+    border-radius: 12px;
+  }
+  .op-group button {
+    min-width: 38px;
+    padding: 8px 10px;
+    font-family: var(--font-mono);
+    font-size: 17px;
+    font-weight: 800;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--ink-soft);
+  }
+  .op-group button.active {
+    background: var(--lav-deep);
+    color: #fff;
+    box-shadow: 0 3px 8px rgba(114, 130, 200, 0.35);
+  }
+  .op-num {
+    width: 68px;
+    padding: 8px 8px;
+    border-radius: 11px;
+    border: 1.5px solid rgba(148, 163, 223, 0.45);
+    background: #fff;
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 16px;
+    font-weight: 800;
+    text-align: center;
+    outline: none;
+  }
+  .op-num:focus { border-color: var(--lav-deep); }
+  .unit-group {
+    display: flex;
+    gap: 3px;
+    background: rgba(148, 163, 223, 0.16);
+    padding: 3px;
+    border-radius: 12px;
+  }
+  .unit-group button {
+    padding: 8px 11px;
+    font-size: 12.5px;
+    font-family: var(--font-mono);
+    border-radius: 9px;
+    background: transparent;
+    color: var(--ink-soft);
+  }
+  .unit-group button.active {
+    background: var(--coral);
+    color: #fff;
+    box-shadow: 0 3px 8px rgba(240, 123, 116, 0.32);
+  }
+
+  .op-preview-line {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--ink-soft);
+    background: rgba(255,255,255,0.7);
+    border: 1px dashed rgba(148, 163, 223, 0.5);
+    border-radius: 10px;
+    padding: 7px 11px;
+    margin-bottom: 10px;
+    text-align: center;
+  }
+  .op-preview-line strong { color: var(--lav-deep); }
+
+  .apply-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .apply-actions button { flex: 1 1 95px; padding: 10px 12px; }
+
+  .controls-busy { opacity: 0.58; pointer-events: none; }
+
+  /* ALGEBRAIC PROOF LADDER */
+  .ladder-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 210px;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+  .ladder-item {
+    background: rgba(255, 255, 255, 0.78);
+    border: 1px solid rgba(148, 163, 223, 0.25);
+    border-left: 4px solid var(--lav);
+    border-radius: 10px;
+    padding: 6px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .ladder-item.start { border-left-color: var(--ink-soft); }
+  .ladder-item.broke { border-left-color: var(--coral-deep); background: rgba(255, 240, 238, 0.82); }
+  .ladder-item.restored { border-left-color: var(--mint); background: rgba(231, 247, 239, 0.85); }
+  .ladder-item.solved { border-left-color: var(--mint); background: linear-gradient(90deg, rgba(231,247,239,0.95), rgba(255,255,255,0.9)); }
+  .ladder-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--ink-soft);
+  }
+  .ladder-eq {
+    font-family: var(--font-mono);
+    font-size: 14.5px;
+    font-weight: 800;
+    color: var(--ink);
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 8px;
+    align-items: center;
+  }
+  .ladder-eq .l { text-align: right; }
+  .ladder-eq .eq { color: var(--mint); }
+  .ladder-eq .eq.neq { color: var(--coral-deep); }
+  .ladder-eq .r { text-align: left; }
+
+  /* LEGEND */
+  .legend-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+    margin-top: 6px;
+  }
+  .legend-chip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ink-soft);
+    background: rgba(255,255,255,0.6);
+    padding: 4px 8px;
+    border-radius: 9px;
+  }
+
+  /* DRAG GHOST */
+  .drag-ghost {
+    position: fixed;
+    z-index: 999;
+    pointer-events: none;
+    transform: translate(-50%, -50%) scale(1.18);
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    font-family: var(--font-mono);
+    font-weight: 900;
+    font-size: 15px;
+    box-shadow: 0 12px 26px rgba(96, 68, 88, 0.30);
+  }
+
+  /* CONFETTI */
+  .confetti-bit {
+    position: fixed;
+    top: -12px;
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    pointer-events: none;
+    z-index: 1000;
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-orb">⚖</div>
+      <div>
+        <h1 class="brand-title">3D Balance Scale Algebra Lab</h1>
+        <p class="brand-sub">Keep both pans equal to uncover the mystery value of <strong>x</strong></p>
+      </div>
+    </div>
+
+    <div class="eq-loader">
+      <div class="eq-input-wrap">
+        <input id="eqInput" class="eq-input" type="text" value="2x + 3 = 9" spellcheck="false" autocomplete="off" aria-label="Equation input">
+      </div>
+      <button class="btn-clay-primary" id="loadBtn">Load</button>
+      <button class="btn-soft" id="resetBtn">Reset</button>
+      <button class="btn-soft icon-btn" id="soundBtn" title="Toggle sound effects">🔊</button>
+    </div>
+  </header>
+
+  <!-- CURATED PROGRESSIVE CHALLENGES -->
+  <div class="presets-row" id="presetsRow">
+    <span class="presets-label">Challenges:</span>
+    <button class="preset-pill" data-eq="x + 4 = 7"><span class="lvl">Lv 1</span><span class="eq-code">x + 4 = 7</span></button>
+    <button class="preset-pill active" data-eq="2x + 3 = 9"><span class="lvl">Lv 2</span><span class="eq-code">2x + 3 = 9</span></button>
+    <button class="preset-pill" data-eq="3x - 2 = 10"><span class="lvl">Lv 3 · Negatives</span><span class="eq-code">3x − 2 = 10</span></button>
+    <button class="preset-pill" data-eq="3x + 2 = x + 8"><span class="lvl">Lv 4 · Both Sides</span><span class="eq-code">3x + 2 = x + 8</span></button>
+    <button class="preset-pill" data-eq="2x + 5 = 4x - 3"><span class="lvl">Lv 5 · Strategy</span><span class="eq-code">2x + 5 = 4x − 3</span></button>
+    <button class="preset-pill" data-eq="2x + 1 = 6"><span class="lvl">Lv 6 · Fraction</span><span class="eq-code">2x + 1 = 6</span></button>
+  </div>
+
+  <div class="err-banner" id="errBanner"></div>
+
+  <!-- MAIN WORKSPACE -->
+  <div class="main-grid">
+
+    <!-- LEFT: 3D STUDIO SCALE & SYNCHRONIZED EQUATION BRIDGE -->
+    <section class="stage-card">
+      <div class="eq-bridge-header">
+        <div class="eq-aligned-row">
+          <div class="eq-side-box">
+            <span class="side-caption">Left Pan</span>
+            <div class="term-pills" id="lhsPills"></div>
+          </div>
+          <div class="fulcrum-badge">
+            <div class="eq-sign-pill" id="eqSignPill">=</div>
+            <span class="balance-label" id="balanceLabel">Balanced</span>
+          </div>
+          <div class="eq-side-box">
+            <span class="side-caption">Right Pan</span>
+            <div class="term-pills" id="rhsPills"></div>
+          </div>
+        </div>
+        <div class="algebra-bridge-ribbon" id="bridgeRibbon">
+          Hover any term above or any 3D piece below to see how the equation connects to the scale.
+        </div>
+      </div>
+
+      <div class="canvas-wrap" id="canvasWrap">
+        <canvas id="glCanvas"></canvas>
+        <canvas id="overlayCanvas"></canvas>
+
+        <div class="canvas-tools" style="top:auto;bottom:10px;right:12px;">
+          <button class="mini-pill-btn" id="resetCamBtn">↺ Reset View</button>
+        </div>
+        <div class="orbit-hint">Drag background to orbit · Click equation terms to target</div>
+        <div class="hover-tooltip" id="hoverTooltip"></div>
+
+        <div class="drop-zone-overlay left" id="dropLeft">Drop on Left Pan</div>
+        <div class="drop-zone-overlay right" id="dropRight">Drop on Right Pan</div>
+
+        <div class="victory-card" id="victoryCard">
+          <div class="victory-left">
+            <div class="victory-title" id="victoryTitle">✨ Solved! x = 3</div>
+            <div class="verify-box" id="verifyBox"></div>
+          </div>
+          <div class="victory-actions">
+            <button class="btn-soft" id="revealBtn">🔮 Peek Inside x</button>
+            <button class="btn-clay-mint" id="nextChallengeBtn">Next →</button>
+            <button class="btn-soft" id="keepExploringBtn" title="Hide banner">✕</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TACTILE MANIPULATIVE TRAY -->
+      <div class="tray-bar">
+        <div class="tray-group">
+          <span class="tray-caption" id="trayHint">Tap or drag:</span>
+          <div class="piece-btn" data-kind="x" data-neg="0" title="Positive mystery cube (+x)">
+            <span class="piece-icon clay-cube">x</span><span>+x</span>
+          </div>
+          <div class="piece-btn" data-kind="c" data-neg="0" title="Positive unit pearl (+1)">
+            <span class="piece-icon pearl-orb">1</span><span>+1</span>
+          </div>
+          <div class="piece-btn" data-kind="x" data-neg="1" title="Negative anti-gravity cube balloon (−x)">
+            <span class="piece-icon balloon-x">−x</span><span>−x</span>
+          </div>
+          <div class="piece-btn" data-kind="c" data-neg="1" title="Negative anti-gravity balloon (−1)">
+            <span class="piece-icon balloon-1">−1</span><span>−1</span>
+          </div>
+        </div>
+        <div class="remove-bin" id="removeBin">🗑 Drop here to remove</div>
+      </div>
+    </section>
+
+    <!-- RIGHT: COACH + OPERATIONS + ALGEBRAIC PROOF LADDER -->
+    <aside class="side-stack">
+      <!-- SMART TEACHER COACH -->
+      <div class="coach-card">
+        <div class="coach-head">
+          <span class="coach-badge">💡 Thinking Coach</span>
+          <button class="mini-pill-btn" id="toggleCoachBtn" style="padding:3px 9px;font-size:11px;">Hide</button>
+        </div>
+        <p class="coach-text" id="coachText"></p>
+      </div>
+
+      <!-- OPERATIONS PANEL -->
+      <div class="glass-card" id="controlsCard">
+        <div class="card-head">
+          <h2 class="card-title">Algebraic Operations</h2>
+          <button class="btn-soft" id="undoBtn" style="padding:5px 11px;font-size:12px;">↩ Undo</button>
+        </div>
+
+        <div class="segmented">
+          <button id="modeGuided" class="active">Guided · Mirror Both</button>
+          <button id="modeFree">Free · Pick a Side</button>
+        </div>
+        <p class="mode-note" id="modeNote">Every move mirrors on both pans automatically — keeping <strong>=</strong> true at every step.</p>
+
+        <div class="op-builder">
+          <div class="op-group" id="opGroup">
+            <button data-op="+" >+</button>
+            <button data-op="-" class="active">−</button>
+            <button data-op="×">×</button>
+            <button data-op="÷">÷</button>
+          </div>
+          <input id="opValue" class="op-num" type="number" value="3" step="any" aria-label="Operation value">
+          <div class="unit-group" id="unitGroup">
+            <button data-unit="const" class="active">1s</button>
+            <button data-unit="x">x</button>
+          </div>
+        </div>
+
+        <div class="op-preview-line" id="opPreviewLine"></div>
+
+        <div class="apply-actions" id="applyActions"></div>
+
+        <div class="legend-grid">
+          <div class="legend-chip"><span class="piece-icon clay-cube" style="width:18px;height:18px;font-size:10px;border-radius:5px;">x</span> Mystery weight (+x)</div>
+          <div class="legend-chip"><span class="piece-icon pearl-orb" style="width:18px;height:18px;font-size:10px;">1</span> Unit weight (+1)</div>
+          <div class="legend-chip"><span class="piece-icon balloon-x" style="width:18px;height:18px;font-size:9px;border-radius:5px;">−x</span> Lifts up (−x)</div>
+          <div class="legend-chip"><span class="piece-icon balloon-1" style="width:18px;height:18px;font-size:9px;">−1</span> Lifts up (−1)</div>
+        </div>
+      </div>
+
+      <!-- STEP-BY-STEP PROOF LADDER -->
+      <div class="glass-card">
+        <div class="card-head">
+          <h2 class="card-title">Equation Proof Ladder</h2>
+          <span style="font-size:11.5px;font-weight:700;color:var(--ink-muted);" id="stepCountLabel">0 steps</span>
+        </div>
+        <ul class="ladder-list" id="ladderList"></ul>
+      </div>
+    </aside>
+
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. TACTILE WEB AUDIO FOLEY (zero external files, soft studio tones)
+  // =========================================================================
+  let audioCtx = null;
+  let soundOn = true;
+
+  function getAudio() {
+    if (!soundOn) return null;
+    try {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      return audioCtx;
+    } catch (_) { return null; }
+  }
+
+  function playTone(freq, dur, type = 'sine', gain = 0.08, endFreq = null, delay = 0) {
+    const ctx = getAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime + delay;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    if (endFreq) osc.frequency.exponentialRampToValueAtTime(Math.max(30, endFreq), now + dur);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(gain, now + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    osc.connect(g);
+    g.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + dur + 0.02);
+  }
+
+  const SFX = {
+    clayDrop() {
+      playTone(230, 0.09, 'triangle', 0.11, 120);
+      playTone(460, 0.05, 'sine', 0.04, 340, 0.01);
+    },
+    pearlDrop() {
+      playTone(1046, 0.14, 'sine', 0.06, 1318);
+      playTone(1568, 0.10, 'sine', 0.035, null, 0.02);
+    },
+    balloonAttach() {
+      playTone(390, 0.16, 'sine', 0.06, 660);
+    },
+    zeroPairPop() {
+      playTone(587, 0.09, 'triangle', 0.08, 987);
+      playTone(1174, 0.16, 'sine', 0.07, 1568, 0.06);
+    },
+    tiltWarn() {
+      playTone(250, 0.18, 'triangle', 0.07, 185);
+    },
+    balanceSnap() {
+      playTone(523.25, 0.14, 'sine', 0.06);
+      playTone(659.25, 0.18, 'sine', 0.06, null, 0.06);
+    },
+    solveFanfare() {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+        playTone(f, 0.34, 'triangle', 0.08, null, i * 0.085);
+      });
+    },
+    divideWhoosh() {
+      playTone(440, 0.22, 'sine', 0.06, 280);
+    }
+  };
+
+  // =========================================================================
+  // 2. ALGEBRA ENGINE (exact linear equation parser, root solver, formatter)
+  // =========================================================================
+  const PRESETS = [
+    'x + 4 = 7',
+    '2x + 3 = 9',
+    '3x - 2 = 10',
+    '3x + 2 = x + 8',
+    '2x + 5 = 4x - 3',
+    '2x + 1 = 6'
+  ];
+
+  function parseSide(raw) {
+    let str = raw.replace(/\u2212/g, '-').replace(/\s+/g, '');
+    if (!str.length) throw new Error('One side of the equation is empty.');
+    if (str[0] !== '+' && str[0] !== '-') str = '+' + str;
+    const tokens = str.match(/[+-][^+-]+/g);
+    if (!tokens) throw new Error('Could not read terms.');
+    const terms = { x: 0, c: 0 };
+    for (const tok of tokens) {
+      const sign = tok[0] === '-' ? -1 : 1;
+      const rest = tok.slice(1);
+      if (!rest.length) throw new Error('Dangling operator near "' + tok + '"');
+      if (/x/i.test(rest)) {
+        const coefStr = rest.replace(/x/i, '');
+        if (!/^[0-9.]*$/.test(coefStr)) throw new Error('Invalid term: ' + tok);
+        const coef = coefStr === '' ? 1 : parseFloat(coefStr);
+        if (isNaN(coef)) throw new Error('Bad coefficient: ' + tok);
+        terms.x += sign * coef;
+      } else {
+        if (!/^[0-9.]+$/.test(rest)) throw new Error('Invalid number: ' + tok);
+        const val = parseFloat(rest);
+        if (isNaN(val)) throw new Error('Bad number: ' + tok);
+        terms.c += sign * val;
+      }
+    }
+    return { x: cleanNum(terms.x), c: cleanNum(terms.c) };
+  }
+
+  function parseEquation(raw) {
+    const parts = raw.split('=');
+    if (parts.length !== 2) throw new Error('Equation must have exactly one "=" sign.');
+    return { lhs: parseSide(parts[0]), rhs: parseSide(parts[1]) };
+  }
+
+  function cleanNum(n) {
+    if (Math.abs(n) < 1e-9) return 0;
+    const r = Math.round(n * 10000) / 10000;
+    return Math.abs(r - Math.round(r)) < 1e-7 ? Math.round(r) : r;
+  }
+
+  function formatVal(v) {
+    const c = cleanNum(v);
+    if (Number.isInteger(c)) return String(c);
+    const frac = niceFraction(Math.abs(c));
+    if (frac) {
+      const whole = Math.floor(Math.abs(c) + 1e-9);
+      const sign = c < 0 ? '−' : '';
+      return whole > 0 ? `${sign}${whole}${frac}` : `${sign}${frac}`;
+    }
+    return c.toFixed(2).replace(/\.?0+$/, '');
+  }
+
+  function formatPlainNum(v) {
+    const c = cleanNum(v);
+    return Number.isInteger(c) ? String(c) : c.toFixed(2).replace(/\.?0+$/, '');
+  }
+
+  function niceFraction(absVal) {
+    const rem = absVal - Math.floor(absVal + 1e-9);
+    if (rem < 0.015 || rem > 0.985) return null;
+    const map = [
+      [1,2,'½'], [1,3,'⅓'], [2,3,'⅔'], [1,4,'¼'], [3,4,'¾'],
+      [1,5,'⅕'], [2,5,'⅖'], [3,5,'⅗'], [4,5,'⅘']
+    ];
+    for (const [n, d, sym] of map) {
+      if (Math.abs(rem - n / d) < 0.012) return sym;
+    }
+    return null;
+  }
+
+  function fmtTerm(coef, isFirst, unit) {
+    coef = cleanNum(coef);
+    if (coef === 0) return isFirst ? '0' : '';
+    const sign = coef < 0 ? '−' : (isFirst ? '' : '+');
+    const abs = Math.abs(coef);
+    const numPart = (unit === 'x' && Math.abs(abs - 1) < 1e-7) ? '' : formatVal(abs);
+    return `${isFirst ? (coef < 0 ? '−' : '') : ' ' + sign + ' '}${numPart}${unit}`;
+  }
+
+  function sideToString(side) {
+    let out = '';
+    let firstDone = false;
+    if (Math.abs(side.x) > 1e-9) {
+      out += fmtTerm(side.x, true, 'x');
+      firstDone = true;
+    }
+    if (Math.abs(side.c) > 1e-9 || !firstDone) {
+      out += fmtTerm(side.c, !firstDone, '');
+    }
+    return out.trim() || '0';
+  }
+
+  function solveRoot(lhs, rhs) {
+    const a = lhs.x - rhs.x;
+    const b = rhs.c - lhs.c;
+    if (Math.abs(a) < 1e-9) return null;
+    return cleanNum(b / a);
+  }
+
+  // Application State
+  let state = null;
+  let originalEq = { lhs: { x: 2, c: 3 }, rhs: { x: 0, c: 9 }, raw: '2x + 3 = 9' };
+  let history = [];
+  let mode = 'guided';
+  let curOp = '-';
+  let curUnit = 'const';
+  let isAnimating = false;
+  let revealMystery = false;
+  let coachVisible = true;
+  let hoverFilter = null; // { side: 'left'|'right', kind: 'x'|'c' }
+
+  function trueWeight(side) {
+    const xVal = state.root === null ? 2 : state.root;
+    return side.x * xVal + side.c;
+  }
+
+  function isBalanced(s = state) {
+    const xVal = s.root === null ? 2 : s.root;
+    const lw = s.lhs.x * xVal + s.lhs.c;
+    const rw = s.rhs.x * xVal + s.rhs.c;
+    return Math.abs(lw - rw) < 1e-5;
+  }
+
+  function isSolved(s = state) {
+    if (!isBalanced(s)) return false;
+    const { x: lx, c: lc } = s.lhs;
+    const { x: rx, c: rc } = s.rhs;
+    const leftPureOneX = Math.abs(lx - 1) < 1e-6 && Math.abs(lc) < 1e-6 && Math.abs(rx) < 1e-6;
+    const rightPureOneX = Math.abs(rx - 1) < 1e-6 && Math.abs(rc) < 1e-6 && Math.abs(lx) < 1e-6;
+    return leftPureOneX || rightPureOneX;
+  }
+
+  function opOnSide(side, op, value, unit) {
+    const t = { x: side.x, c: side.c };
+    if (unit === 'x') {
+      if (op === '+') t.x = cleanNum(t.x + value);
+      else if (op === '-') t.x = cleanNum(t.x - value);
+      return t;
+    }
+    if (op === '+') t.c = cleanNum(t.c + value);
+    else if (op === '-') t.c = cleanNum(t.c - value);
+    else if (op === '×') { t.x = cleanNum(t.x * value); t.c = cleanNum(t.c * value); }
+    else if (op === '÷') { t.x = cleanNum(t.x / value); t.c = cleanNum(t.c / value); }
+    return t;
+  }
+
+  // =========================================================================
+  // 3. CUSTOM ZERO-DEPENDENCY WEBGL 3D STUDIO RENDERER
+  //    (Soft Blender Clay + Iridescent Thin-Film Pearls + Anti-Gravity Balloons)
+  // =========================================================================
+  const glCanvas = document.getElementById('glCanvas');
+  const overlayCanvas = document.getElementById('overlayCanvas');
+  const ovCtx = overlayCanvas.getContext('2d');
+  const gl = glCanvas.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true });
+
+  // Minimal fast 4x4 Matrix & Vec3 math
+  const M4 = {
+    identity() { return new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]); },
+    multiply(a, b) {
+      const o = new Float32Array(16);
+      for (let i = 0; i < 4; i++) {
+        const a0=a[i], a1=a[i+4], a2=a[i+8], a3=a[i+12];
+        o[i]    = a0*b[0]  + a1*b[1]  + a2*b[2]  + a3*b[3];
+        o[i+4]  = a0*b[4]  + a1*b[5]  + a2*b[6]  + a3*b[7];
+        o[i+8]  = a0*b[8]  + a1*b[9]  + a2*b[10] + a3*b[11];
+        o[i+12] = a0*b[12] + a1*b[13] + a2*b[14] + a3*b[15];
+      }
+      return o;
+    },
+    perspective(fovRad, aspect, near, far) {
+      const f = 1 / Math.tan(fovRad / 2);
+      const nf = 1 / (near - far);
+      return new Float32Array([
+        f / aspect, 0, 0, 0,
+        0, f, 0, 0,
+        0, 0, (far + near) * nf, -1,
+        0, 0, 2 * far * near * nf, 0
+      ]);
+    },
+    lookAt(eye, target, up) {
+      let zx = eye[0]-target[0], zy = eye[1]-target[1], zz = eye[2]-target[2];
+      let len = Math.hypot(zx, zy, zz) || 1; zx/=len; zy/=len; zz/=len;
+      let xx = up[1]*zz - up[2]*zy, xy = up[2]*zx - up[0]*zz, xz = up[0]*zy - up[1]*zx;
+      len = Math.hypot(xx, xy, xz) || 1; xx/=len; xy/=len; xz/=len;
+      let yx = zy*xz - zz*xy, yy = zz*xx - zx*xz, yz = zx*xy - zy*xx;
+      return new Float32Array([
+        xx, yx, zx, 0,
+        xy, yy, zy, 0,
+        xz, yz, zz, 0,
+        -(xx*eye[0]+xy*eye[1]+xz*eye[2]),
+        -(yx*eye[0]+yy*eye[1]+yz*eye[2]),
+        -(zx*eye[0]+zy*eye[1]+zz*eye[2]),
+        1
+      ]);
+    },
+    trs(pos, rot, scale) {
+      const [tx, ty, tz] = pos;
+      const [rx, ry, rz] = rot;
+      const [sx, sy, sz] = scale;
+      const cx = Math.cos(rx), sxr = Math.sin(rx);
+      const cy = Math.cos(ry), syr = Math.sin(ry);
+      const cz = Math.cos(rz), szr = Math.sin(rz);
+      // Z * Y * X
+      const m00 = cz*cy, m01 = cz*syr*sxr - szr*cx, m02 = cz*syr*cx + szr*sxr;
+      const m10 = szr*cy, m11 = szr*syr*sxr + cz*cx, m12 = szr*syr*cx - cz*sxr;
+      const m20 = -syr,   m21 = cy*sxr,              m22 = cy*cx;
+      return new Float32Array([
+        m00*sx, m10*sx, m20*sx, 0,
+        m01*sy, m11*sy, m21*sy, 0,
+        m02*sz, m12*sz, m22*sz, 0,
+        tx, ty, tz, 1
+      ]);
+    },
+    projectPoint(p, vp, w, h) {
+      const x = p[0]*vp[0] + p[1]*vp[4] + p[2]*vp[8]  + vp[12];
+      const y = p[0]*vp[1] + p[1]*vp[5] + p[2]*vp[9]  + vp[13];
+      const z = p[0]*vp[2] + p[1]*vp[6] + p[2]*vp[10] + vp[14];
+      const cw = p[0]*vp[3] + p[1]*vp[7] + p[2]*vp[11] + vp[15];
+      if (cw <= 0.001) return null;
+      return {
+        x: (x / cw * 0.5 + 0.5) * w,
+        y: (0.5 - y / cw * 0.5) * h,
+        z: z / cw,
+        scale: 1 / cw
+      };
+    }
+  };
+
+  // Shaders: Studio Soft Clay + Iridescent Thin-Film Pearl + Anti-Gravity Balloon + Soft Warm Shadow
+  const VS_SRC = `
+    attribute vec3 aPos;
+    attribute vec3 aNorm;
+    uniform mat4 uModel;
+    uniform mat4 uVP;
+    varying vec3 vWorldPos;
+    varying vec3 vNormal;
+    varying vec3 vLocalPos;
+    void main() {
+      vec4 wp = uModel * vec4(aPos, 1.0);
+      vWorldPos = wp.xyz;
+      vLocalPos = aPos;
+      vNormal = normalize(mat3(uModel) * aNorm);
+      gl_Position = uVP * wp;
+    }
+  `;
+
+  const FS_SRC = `
+    precision mediump float;
+    varying vec3 vWorldPos;
+    varying vec3 vNormal;
+    varying vec3 vLocalPos;
+
+    uniform vec3 uCamPos;
+    uniform vec3 uColor;
+    uniform float uAlpha;
+    uniform int uMatType;   // 0=clay, 1=iridescent pearl, 2=balloon, 3=shadow disc, 4=glass halo/cube
+    uniform float uGlow;
+    uniform float uTime;
+
+    vec3 thinFilmSpectrum(float t) {
+      // Delicate creamy-pastel rainbow prism matching reference photo glass pearls
+      vec3 a = vec3(0.91, 0.90, 0.94);
+      vec3 b = vec3(0.11, 0.11, 0.13);
+      vec3 c = vec3(1.0, 1.0, 1.0);
+      vec3 d = vec3(0.08, 0.36, 0.64);
+      return a + b * cos(6.28318 * (c * t + d));
+    }
+
+    void main() {
+      if (uMatType == 3) {
+        // Soft warm studio floor / pan contact shadow
+        float r = length(vLocalPos.xz);
+        float a = exp(-r * r * 3.4) * uAlpha;
+        gl_FragColor = vec4(uColor * a, a);
+        return;
+      }
+
+      vec3 N = normalize(vNormal);
+      vec3 V = normalize(uCamPos - vWorldPos);
+      float NdotV = max(dot(N, V), 0.0);
+
+      // 3-Point Warm Pastel Studio Lighting
+      vec3 L1 = normalize(vec3(-4.0, 7.6, 5.8));  // Soft warm key (top-left-front)
+      vec3 L2 = normalize(vec3(5.2, 4.0, 4.2));   // Soft cool fill (right)
+      vec3 L3 = normalize(vec3(0.0, 5.2, -6.5));  // Studio rim (back-top)
+
+      // Velvety clay wrap diffuse (gives tactile 3D sculpture depth without harsh black)
+      float wrap1 = clamp((dot(N, L1) + 0.48) / 1.48, 0.0, 1.0);
+      float wrap2 = clamp((dot(N, L2) + 0.42) / 1.42, 0.0, 1.0);
+      float rim   = pow(1.0 - NdotV, 2.5);
+
+      // Hemisphere bounce: warm peach table below, soft studio ceiling above
+      vec3 hemi = mix(vec3(0.94, 0.77, 0.69), vec3(1.00, 0.98, 0.96), N.y * 0.5 + 0.5);
+
+      vec3 col = uColor;
+      float alpha = uAlpha;
+
+      if (uMatType == 0) {
+        // MATTE PASTEL CLAY (Scale & Mystery x Cubes)
+        vec3 light = hemi * 0.54 + vec3(1.0, 0.97, 0.94) * wrap1 * 0.54 + vec3(0.90, 0.93, 1.0) * wrap2 * 0.22;
+        vec3 H1 = normalize(L1 + V);
+        float spec = pow(max(dot(N, H1), 0.0), 26.0) * 0.12;
+        col = uColor * light + vec3(1.0, 0.97, 0.95) * (spec + rim * 0.11);
+        // Warm subtle peach bounce on downward bevels
+        col += vec3(0.09, 0.045, 0.025) * max(-N.y, 0.0) * 0.55;
+      } else if (uMatType == 1) {
+        // DREAMY OPALESCENT CRYSTAL PEARL (Faithful to reference photo!)
+        float fresnel = pow(1.0 - NdotV, 2.1);
+        float filmPhase = fresnel * 1.15 + N.y * 0.42 - N.x * 0.28 + sin(uTime * 0.6) * 0.03;
+        vec3 irid = thinFilmSpectrum(filmPhase);
+        // Milky pearl translucent center with subtle studio depth gradient
+        vec3 milkyCore = mix(vec3(0.84, 0.85, 0.91), vec3(0.97, 0.96, 0.99), wrap1 * 0.7 + 0.3);
+        vec3 base = mix(milkyCore, irid, 0.42 + fresnel * 0.52);
+        vec3 H1 = normalize(L1 + V);
+        vec3 H2 = normalize(L2 + V);
+        // Crisp studio softbox highlight dot + dreamy halo specular
+        float s1 = pow(max(dot(N, H1), 0.0), 96.0) * 1.05;
+        float s1soft = pow(max(dot(N, H1), 0.0), 16.0) * 0.20;
+        float s2 = pow(max(dot(N, H2), 0.0), 48.0) * 0.28;
+        // Soft warm peach floor bounce + subtle plum base shading for physical grounding
+        vec3 peachBounce = vec3(1.0, 0.84, 0.76) * max(-N.y, 0.0) * 0.14;
+        float bottomAO = mix(0.84, 1.0, smoothstep(-0.85, 0.15, N.y));
+        col = base * bottomAO + peachBounce + vec3(1.0) * (s1 + s1soft + s2) + irid * fresnel * 0.18;
+        alpha = uAlpha * (0.80 + fresnel * 0.19);
+      } else if (uMatType == 2) {
+        // ANTI-GRAVITY TRANSLUCENT LILAC BALLOON (-x, -1)
+        float fresnel = pow(1.0 - NdotV, 1.9);
+        vec3 H1 = normalize(L1 + V);
+        float spec = pow(max(dot(N, H1), 0.0), 56.0) * 0.82;
+        vec3 sss = mix(uColor, vec3(0.95, 0.88, 1.0), 0.42);
+        col = mix(sss * (0.72 + wrap1 * 0.35), vec3(0.97, 0.91, 1.0), fresnel * 0.48) + vec3(1.0) * spec;
+        alpha = uAlpha * (0.76 + fresnel * 0.22);
+      } else if (uMatType == 4) {
+        // LUMINOUS CRYSTAL GLASS SHELL (Victory Mystery Reveal / Fair-Share Halo)
+        float fresnel = pow(1.0 - NdotV, 2.0);
+        vec3 H1 = normalize(L1 + V);
+        float spec = pow(max(dot(N, H1), 0.0), 64.0) * 0.92;
+        col = mix(uColor, vec3(1.0, 0.99, 1.0), fresnel * 0.68) + vec3(1.0) * spec;
+        alpha = clamp(uAlpha * (0.14 + fresnel * 0.72), 0.0, 0.92);
+      }
+
+      // Hover / Linked Equation Highlight Glow
+      if (uGlow > 0.01) {
+        col = mix(col, vec3(1.0, 0.98, 0.92), uGlow * 0.28) + uColor * uGlow * 0.22;
+      }
+
+      // Premultiplied alpha output
+      gl_FragColor = vec4(col * alpha, alpha);
+    }
+  `;
+
+  function compileShader(type, src) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+      console.error(gl.getShaderInfoLog(s));
+    }
+    return s;
+  }
+
+  let prog = null, locs = null, meshes = {};
+
+  function createMesh(positions, normals, indices) {
+    const posBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(positions), gl.STATIC_DRAW);
+
+    const normBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, normBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(normals), gl.STATIC_DRAW);
+
+    const idxBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(indices), gl.STATIC_DRAW);
+
+    return { posBuf, normBuf, idxBuf, count: indices.length };
+  }
+
+  // Procedural 3D Geometries
+  function buildSphere(lat = 22, lon = 30) {
+    const pos = [], norm = [], idx = [];
+    for (let y = 0; y <= lat; y++) {
+      const v = y / lat;
+      const phi = v * Math.PI;
+      for (let x = 0; x <= lon; x++) {
+        const u = x / lon;
+        const theta = u * Math.PI * 2;
+        const nx = Math.sin(phi) * Math.cos(theta);
+        const ny = Math.cos(phi);
+        const nz = Math.sin(phi) * Math.sin(theta);
+        pos.push(nx, ny, nz);
+        norm.push(nx, ny, nz);
+      }
+    }
+    for (let y = 0; y < lat; y++) {
+      for (let x = 0; x < lon; x++) {
+        const a = y * (lon + 1) + x;
+        const b = a + lon + 1;
+        idx.push(a, b, a + 1, b, b + 1, a + 1);
+      }
+    }
+    return createMesh(pos, norm, idx);
+  }
+
+  function buildHalfSphere(lat = 18, lon = 28) {
+    const pos = [], norm = [], idx = [];
+    // Dome (right half x >= 0 or top half y >= 0 -> let's do top hemisphere + flat cap!)
+    for (let y = 0; y <= lat; y++) {
+      const phi = (y / lat) * (Math.PI * 0.5);
+      for (let x = 0; x <= lon; x++) {
+        const theta = (x / lon) * Math.PI * 2;
+        const nx = Math.sin(phi) * Math.cos(theta);
+        const ny = Math.cos(phi);
+        const nz = Math.sin(phi) * Math.sin(theta);
+        pos.push(nx, ny - 0.35, nz);
+        norm.push(nx, ny, nz);
+      }
+    }
+    for (let y = 0; y < lat; y++) {
+      for (let x = 0; x < lon; x++) {
+        const a = y * (lon + 1) + x;
+        const b = a + lon + 1;
+        idx.push(a, b, a + 1, b, b + 1, a + 1);
+      }
+    }
+    // Bottom flat cap
+    const centerIdx = pos.length / 3;
+    pos.push(0, -0.35, 0);
+    norm.push(0, -1, 0);
+    const ringStart = pos.length / 3;
+    for (let x = 0; x <= lon; x++) {
+      const theta = (x / lon) * Math.PI * 2;
+      pos.push(Math.cos(theta), -0.35, Math.sin(theta));
+      norm.push(0, -1, 0);
+    }
+    for (let x = 0; x < lon; x++) {
+      idx.push(centerIdx, ringStart + x, ringStart + x + 1);
+    }
+    return createMesh(pos, norm, idx);
+  }
+
+  function buildRoundedBox(bevel = 0.24, segs = 12) {
+    // Superellipsoid / SDF-clamped rounded cube -> pillowy clay cube identical to reference photo!
+    const pos = [], norm = [], idx = [];
+    const inner = 0.5 - bevel;
+    const faces = [
+      { n:[1,0,0], u:[0,1,0], v:[0,0,1] },
+      { n:[-1,0,0], u:[0,1,0], v:[0,0,-1] },
+      { n:[0,1,0], u:[0,0,1], v:[1,0,0] },
+      { n:[0,-1,0], u:[0,0,-1], v:[1,0,0] },
+      { n:[0,0,1], u:[1,0,0], v:[0,1,0] },
+      { n:[0,0,-1], u:[-1,0,0], v:[0,1,0] },
+    ];
+    let vOffset = 0;
+    for (const f of faces) {
+      for (let j = 0; j <= segs; j++) {
+        const tv = (j / segs) * 2 - 1;
+        for (let i = 0; i <= segs; i++) {
+          const tu = (i / segs) * 2 - 1;
+          const rawX = f.n[0] * 0.5 + f.u[0] * tu * 0.5 + f.v[0] * tv * 0.5;
+          const rawY = f.n[1] * 0.5 + f.u[1] * tu * 0.5 + f.v[1] * tv * 0.5;
+          const rawZ = f.n[2] * 0.5 + f.u[2] * tu * 0.5 + f.v[2] * tv * 0.5;
+          const cx = Math.max(-inner, Math.min(inner, rawX));
+          const cy = Math.max(-inner, Math.min(inner, rawY));
+          const cz = Math.max(-inner, Math.min(inner, rawZ));
+          let dx = rawX - cx, dy = rawY - cy, dz = rawZ - cz;
+          const dl = Math.hypot(dx, dy, dz) || 1;
+          dx /= dl; dy /= dl; dz /= dl;
+          pos.push(cx + dx * bevel, cy + dy * bevel, cz + dz * bevel);
+          norm.push(dx, dy, dz);
+        }
+      }
+      for (let j = 0; j < segs; j++) {
+        for (let i = 0; i < segs; i++) {
+          const a = vOffset + j * (segs + 1) + i;
+          const b = a + segs + 1;
+          idx.push(a, a + 1, b, b, a + 1, b + 1);
+        }
+      }
+      vOffset += (segs + 1) * (segs + 1);
+    }
+    return createMesh(pos, norm, idx);
+  }
+
+  function buildLathe(profile, segs = 36) {
+    // profile: array of [radius, y] from bottom to top
+    const pos = [], norm = [], idx = [];
+    const nPts = profile.length;
+    // Compute 2D profile normals
+    const pNorms = [];
+    for (let i = 0; i < nPts; i++) {
+      const prev = profile[Math.max(0, i - 1)];
+      const next = profile[Math.min(nPts - 1, i + 1)];
+      const dr = next[0] - prev[0];
+      const dy = next[1] - prev[1];
+      let nr = dy, ny = -dr;
+      const len = Math.hypot(nr, ny) || 1;
+      pNorms.push([nr / len, ny / len]);
+    }
+    for (let i = 0; i < nPts; i++) {
+      const [r, y] = profile[i];
+      const [nr, ny] = pNorms[i];
+      for (let s = 0; s <= segs; s++) {
+        const a = (s / segs) * Math.PI * 2;
+        const ca = Math.cos(a), sa = Math.sin(a);
+        pos.push(r * ca, y, r * sa);
+        norm.push(nr * ca, ny, nr * sa);
+      }
+    }
+    for (let i = 0; i < nPts - 1; i++) {
+      for (let s = 0; s < segs; s++) {
+        const a = i * (segs + 1) + s;
+        const b = a + segs + 1;
+        idx.push(a, b, a + 1, b, b + 1, a + 1);
+      }
+    }
+    return createMesh(pos, norm, idx);
+  }
+
+  function buildCylinder(segs = 20) {
+    // Unit cylinder along Y from -0.5 to +0.5, radius 1
+    return buildLathe([
+      [0.001, -0.5], [1.0, -0.5], [1.0, 0.5], [0.001, 0.5]
+    ], segs);
+  }
+
+  function buildShadowDisc() {
+    const pos = [-1,0,-1, 1,0,-1, 1,0,1, -1,0,1];
+    const norm = [0,1,0, 0,1,0, 0,1,0, 0,1,0];
+    const idx = [0,2,1, 0,3,2];
+    return createMesh(pos, norm, idx);
+  }
+
+  function initGL() {
+    if (!gl) return;
+    prog = gl.createProgram();
+    gl.attachShader(prog, compileShader(gl.VERTEX_SHADER, VS_SRC));
+    gl.attachShader(prog, compileShader(gl.FRAGMENT_SHADER, FS_SRC));
+    gl.linkProgram(prog);
+    gl.useProgram(prog);
+
+    locs = {
+      aPos: gl.getAttribLocation(prog, 'aPos'),
+      aNorm: gl.getAttribLocation(prog, 'aNorm'),
+      uModel: gl.getUniformLocation(prog, 'uModel'),
+      uVP: gl.getUniformLocation(prog, 'uVP'),
+      uCamPos: gl.getUniformLocation(prog, 'uCamPos'),
+      uColor: gl.getUniformLocation(prog, 'uColor'),
+      uAlpha: gl.getUniformLocation(prog, 'uAlpha'),
+      uMatType: gl.getUniformLocation(prog, 'uMatType'),
+      uGlow: gl.getUniformLocation(prog, 'uGlow'),
+      uTime: gl.getUniformLocation(prog, 'uTime'),
+    };
+
+    meshes.sphere = buildSphere(24, 32);
+    meshes.halfSphere = buildHalfSphere(16, 26);
+    meshes.cube = buildRoundedBox(0.22, 10);
+    meshes.beam = buildRoundedBox(0.18, 8);
+    meshes.cyl = buildCylinder(18);
+    meshes.shadow = buildShadowDisc();
+
+    // Soft sculpted curved dish pan (matches reference photo dish!)
+    meshes.pan = buildLathe([
+      [0.001, -0.14],
+      [0.52, -0.13],
+      [0.88, -0.07],
+      [1.12, 0.04],
+      [1.22, 0.16],
+      [1.20, 0.21],
+      [1.10, 0.21],
+      [1.04, 0.13],
+      [0.86, 0.02],
+      [0.45, -0.01],
+      [0.001, -0.01]
+    ], 40);
+
+    // Pedestal outer lavender ring
+    meshes.baseOuter = buildLathe([
+      [0.001, 0.0], [1.14, 0.0], [1.20, 0.06], [1.19, 0.18], [1.10, 0.24], [0.001, 0.24]
+    ], 42);
+
+    // Pedestal inner cream cushion
+    meshes.baseInner = buildLathe([
+      [0.001, 0.22], [0.88, 0.22], [0.92, 0.29], [0.88, 0.37], [0.78, 0.40], [0.001, 0.40]
+    ], 40);
+
+    // Soft pillar with rounded collar
+    meshes.pillar = buildLathe([
+      [0.001, 0.36], [0.24, 0.36], [0.22, 0.50], [0.185, 2.88], [0.22, 3.04], [0.22, 3.55], [0.16, 3.63], [0.001, 3.63]
+    ], 32);
+
+    // Flat pastel halo disc for Fair-Share division grouping
+    meshes.halo = buildLathe([
+      [0.001, 0.0], [1.0, 0.0], [1.0, 0.04], [0.001, 0.04]
+    ], 28);
+
+    gl.enable(gl.DEPTH_TEST);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  }
+
+  function drawMesh(mesh, modelMat, color, alpha, matType, glow = 0, writeDepth = true) {
+    gl.depthMask(writeDepth);
+    gl.uniformMatrix4fv(locs.uModel, false, modelMat);
+    gl.uniform3fv(locs.uColor, color);
+    gl.uniform1f(locs.uAlpha, alpha);
+    gl.uniform1i(locs.uMatType, matType);
+    gl.uniform1f(locs.uGlow, glow);
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, mesh.posBuf);
+    gl.enableVertexAttribArray(locs.aPos);
+    gl.vertexAttribPointer(locs.aPos, 3, gl.FLOAT, false, 0, 0);
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, mesh.normBuf);
+    gl.enableVertexAttribArray(locs.aNorm);
+    gl.vertexAttribPointer(locs.aNorm, 3, gl.FLOAT, false, 0, 0);
+
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mesh.idxBuf);
+    gl.drawElements(gl.TRIANGLES, mesh.count, gl.UNSIGNED_SHORT, 0);
+  }
+
+  function drawRod(p1, p2, radius, color, alpha = 1.0, matType = 0) {
+    const dx = p2[0] - p1[0], dy = p2[1] - p1[1], dz = p2[2] - p1[2];
+    const len = Math.hypot(dx, dy, dz);
+    if (len < 1e-4) return;
+    const mx = (p1[0] + p2[0]) * 0.5;
+    const my = (p1[1] + p2[1]) * 0.5;
+    const mz = (p1[2] + p2[2]) * 0.5;
+    // Align Y axis (0,1,0) to normalized (dx,dy,dz)
+    const nx = dx / len, ny = dy / len, nz = dz / len;
+    const yaw = Math.atan2(nx, nz);
+    const pitch = Math.acos(Math.max(-1, Math.min(1, ny)));
+    // Wait: using simple quaternion-free basis matrix for exact rod alignment!
+    const up = [nx, ny, nz];
+    const ref = Math.abs(ny) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+    // right = normalize(cross(ref, up))
+    let rx = ref[1]*up[2] - ref[2]*up[1];
+    let ry = ref[2]*up[0] - ref[0]*up[2];
+    let rz = ref[0]*up[1] - ref[1]*up[0];
+    const rl = Math.hypot(rx, ry, rz) || 1; rx/=rl; ry/=rl; rz/=rl;
+    const fx = up[1]*rz - up[2]*ry;
+    const fy = up[2]*rx - up[0]*rz;
+    const fz = up[0]*ry - up[1]*rx;
+
+    const m = new Float32Array([
+      rx*radius, ry*radius, rz*radius, 0,
+      up[0]*len, up[1]*len, up[2]*len, 0,
+      fx*radius, fy*radius, fz*radius, 0,
+      mx, my, mz, 1
+    ]);
+    drawMesh(meshes.cyl, m, color, alpha, matType, 0, alpha >= 0.99);
+  }
+
+  // =========================================================================
+  // 4. 3D SCENE STATE, SPRING PHYSICS, FAIR-SHARE LAYOUT & ANIMATIONS
+  // =========================================================================
+  const PAL = {
+    lav:       [0.64, 0.70, 0.90],
+    lavSoft:   [0.68, 0.73, 0.92],
+    cord:      [0.65, 0.57, 0.84],
+    cream:     [0.97, 0.94, 0.90],
+    coral:     [0.95, 0.52, 0.49],
+    coralAlt:  [0.96, 0.58, 0.54],
+    pearl:     [0.72, 0.90, 0.98],
+    violet:    [0.67, 0.52, 0.92],
+    violetX:   [0.60, 0.45, 0.88],
+    shadow:    [0.62, 0.44, 0.37],
+    haloMint:  [0.45, 0.84, 0.68],
+    haloSky:   [0.46, 0.78, 0.95],
+    haloAmber: [0.97, 0.78, 0.45],
+    haloRose:  [0.96, 0.62, 0.72],
+  };
+
+  // Camera orbit parameters (generously framed 3D studio scale with clean top air for banners!)
+  const cam = {
+    yaw: 0.0, targetYaw: 0.0,
+    pitch: 0.21, targetPitch: 0.21,
+    dist: 9.45,
+    lookY: 2.08
+  };
+
+  // Beam spring-damper physics
+  const phys = {
+    angle: 0,
+    vel: 0,
+    targetAngle: 0,
+    dropPulseL: 0,
+    dropPulseR: 0
+  };
+
+  // Visual FX queues
+  let zeroPairAnims = []; // { side, kind, startTime, dur, pA, pB }
+  let sparkles = [];      // { pos, vel, life, maxLife, color, size }
+  let scalePreview = null;// { side, op, value, startTime, dur }
+  let pickedItems = [];   // Updated each frame for 3D ray/screen hit-testing
+  let hoveredItem = null;
+
+  const PIVOT_Y = 3.30;
+  const ARM_LEN = 2.48;
+  const CORD_LEN = 2.08;
+  const MAX_TILT = 0.24; // ~13.7 deg
+
+  function computeFairShareGroups(s) {
+    // Pedagogical rule: ONLY show Fair-Share division groups when the scale is truly BALANCED!
+    if (scalePreview || !isBalanced(s)) return { left: null, right: null };
+    const pureX = t => Math.abs(t.x) > 1e-6 && Math.abs(t.c) < 1e-6;
+    const pureC = t => Math.abs(t.x) < 1e-6 && Math.abs(t.c) > 1e-6;
+    const wholeGroups = v => {
+      const r = Math.round(Math.abs(v));
+      return Math.abs(Math.abs(v) - r) < 0.01 && r >= 2 && r <= 6 ? r : null;
+    };
+    let left = null, right = null;
+    if (pureX(s.lhs) && pureC(s.rhs)) {
+      const g = wholeGroups(s.lhs.x);
+      if (g) right = { groups: g, perGroup: Math.abs(s.rhs.c) / g };
+    } else if (pureX(s.rhs) && pureC(s.lhs)) {
+      const g = wholeGroups(s.rhs.x);
+      if (g) left = { groups: g, perGroup: Math.abs(s.lhs.c) / g };
+    }
+    return { left, right };
+  }
+
+  function layoutPanItems(sideKey, term, panPos, fairShare, previewMeta, timeS) {
+    const items = [];
+    const halos = [];
+    const px = panPos[0], py = panPos[1], pz = panPos[2];
+
+    const xNeg = term.x < -1e-7;
+    const cNeg = term.c < -1e-7;
+    let xAbs = Math.abs(term.x);
+    let cAbs = Math.abs(term.c);
+
+    // During × or ÷ preview, show grouped items with dim state for removed/added groups
+    let xKeep = Infinity, cKeep = Infinity;
+    if (previewMeta) {
+      if (previewMeta.op === '÷') {
+        xKeep = Math.max(1, Math.round(xAbs / previewMeta.value));
+        cKeep = Math.max(1, Math.round(cAbs / previewMeta.value));
+      } else if (previewMeta.op === '×') {
+        xKeep = Math.round(xAbs);
+        cKeep = Math.round(cAbs);
+        xAbs = xAbs * previewMeta.value;
+        cAbs = cAbs * previewMeta.value;
+      }
+    }
+
+    let xWhole = Math.floor(xAbs + 1e-6);
+    let xFrac = xAbs - xWhole;
+    if (xFrac < 0.015) xFrac = 0; else if (xFrac > 0.985) { xWhole++; xFrac = 0; }
+
+    let cWhole = Math.floor(cAbs + 1e-6);
+    let cFrac = cAbs - cWhole;
+    if (cFrac < 0.015) cFrac = 0; else if (cFrac > 0.985) { cWhole++; cFrac = 0; }
+
+    const hasPosX = !xNeg && (xWhole > 0 || xFrac > 0);
+    const hasPosC = !cNeg && (cWhole > 0 || cFrac > 0);
+    const mixedPos = hasPosX && hasPosC;
+
+    // 1. POSITIVE X CUBES (resting in dish)
+    const X_CAP = 9;
+    const xShow = Math.min(xWhole, X_CAP);
+    const cubeSize = xShow > 4 ? 0.44 : 0.50;
+
+    if (!xNeg && (xShow > 0 || xFrac > 0)) {
+      const centerShiftX = mixedPos ? -0.34 : 0.0;
+      const slots = [
+        [0, 0, 0.08], [-0.46, 0, 0.14], [0.46, 0, 0.14],
+        [-0.24, 0, -0.36], [0.24, 0, -0.36],
+        [0, 1, 0.02], [-0.36, 1, -0.10], [0.36, 1, -0.10],
+        [0, 2, -0.05]
+      ];
+      // Clean centered arrangements for 1, 2, 3, 4 cubes
+      let coords = [];
+      if (xShow === 1 && !xFrac) coords = [[0, 0, 0]];
+      else if (xShow === 2 && !xFrac) coords = [[-0.29, 0, 0.04], [0.29, 0, -0.04]];
+      else if (xShow === 3 && !xFrac) coords = [[-0.32, 0, 0.18], [0.32, 0, 0.18], [0, 0, -0.32]];
+      else if (xShow === 4 && !xFrac) coords = [[-0.29, 0, 0.24], [0.29, 0, 0.24], [-0.29, 0, -0.26], [0.29, 0, -0.26]];
+      else coords = slots.slice(0, xShow);
+
+      // If mixed with pearls, compact x cubes on left half of dish
+      if (mixedPos) {
+        if (xShow === 1) coords = [[0, 0, 0.04]];
+        else if (xShow === 2) coords = [[-0.08, 0, 0.24], [0.06, 0, -0.26]];
+        else if (xShow === 3) coords = [[-0.14, 0, 0.24], [0.12, 0, -0.24], [-0.04, 1, 0.0]];
+        else coords = coords.map(([cx, ly, cz]) => [cx * 0.65, ly, cz * 0.85]);
+      }
+
+      const haloColors = [PAL.haloMint, PAL.haloSky, PAL.haloAmber, PAL.haloRose];
+      const highlightGroups = !previewMeta && Math.abs(term.c) < 1e-6 && xWhole >= 2 && xWhole <= 6 &&
+        ((sideKey === 'left' && Math.abs(state.rhs.x) < 1e-6 && Math.abs(state.rhs.c) > 1e-6) ||
+         (sideKey === 'right' && Math.abs(state.lhs.x) < 1e-6 && Math.abs(state.lhs.c) > 1e-6));
+
+      for (let i = 0; i < xShow; i++) {
+        const [lx, layer, lz] = coords[i];
+        const dim = previewMeta ? (i >= xKeep) : false;
+        const liftPreview = dim && previewMeta.op === '÷' ? 0.35 : 0;
+        const pos = [
+          px + centerShiftX + lx,
+          py + cubeSize * 0.5 + layer * (cubeSize * 0.96) + liftPreview,
+          pz + lz
+        ];
+        items.push({
+          side: sideKey, kind: 'x', neg: false, frac: 1,
+          pos, size: cubeSize, label: 'x', dim,
+          rotY: (i % 2 === 0 ? 0.10 : -0.08),
+          isSolvedReveal: revealMystery && isSolved() && xWhole === 1 && !xFrac
+        });
+        if (highlightGroups && layer === 0) {
+          halos.push({ pos: [pos[0], py + 0.015, pos[2]], radius: cubeSize * 0.72, color: haloColors[i % haloColors.length] });
+        }
+      }
+
+      if (xFrac > 0) {
+        const pos = [px + centerShiftX + (xShow > 0 ? 0 : 0), py + cubeSize * 0.5 + (xShow > 0 ? cubeSize * 0.98 : 0), pz];
+        items.push({
+          side: sideKey, kind: 'x', neg: false, frac: xFrac,
+          pos, size: cubeSize, label: `${formatVal(xFrac)}x`, dim: false, rotY: 0.05
+        });
+      }
+      if (xWhole > X_CAP) {
+        items.push({ badgeOnly: true, side: sideKey, kind: 'x', pos: [px + centerShiftX, py + 1.55, pz], label: `${xWhole}x total` });
+      }
+    }
+
+    // 2. POSITIVE 1 IRIDESCENT PEARLS (resting in dish or Fair-Share clusters!)
+    const C_CAP = 18;
+    const cShow = Math.min(cWhole, C_CAP);
+    const orbR = cShow > 10 ? 0.21 : (cShow > 6 ? 0.24 : 0.28);
+
+    if (!cNeg && (cShow > 0 || cFrac > 0)) {
+      if (fairShare && fairShare.groups >= 2 && cWhole <= C_CAP) {
+        // FAIR-SHARE CLUSTERING: visibly partition pearls into N groups matching N x-cubes!
+        const gCount = fairShare.groups;
+        const perWhole = Math.floor(fairShare.perGroup + 1e-6);
+        const haloColors = [PAL.haloMint, PAL.haloSky, PAL.haloAmber, PAL.haloRose];
+        const clusterR = gCount === 2 ? 0.44 : 0.52;
+        const subOrbR = perWhole > 4 ? 0.17 : (perWhole > 2 ? 0.20 : 0.23);
+
+        for (let g = 0; g < gCount; g++) {
+          const ang = gCount === 2 ? (g === 0 ? Math.PI : 0) : (-Math.PI * 0.5 + (g / gCount) * Math.PI * 2);
+          const gx = px + Math.cos(ang) * clusterR;
+          const gz = pz + Math.sin(ang) * (gCount === 2 ? 0 : clusterR * 0.85);
+          halos.push({ pos: [gx, py + 0.015, gz], radius: Math.min(0.42, subOrbR * 1.9), color: haloColors[g % haloColors.length] });
+
+          for (let k = 0; k < perWhole; k++) {
+            let ox = 0, oy = 0, oz = 0;
+            if (perWhole === 1) { ox = 0; oz = 0; }
+            else if (perWhole === 2) { ox = (k === 0 ? -1 : 1) * subOrbR * 0.95; }
+            else if (perWhole === 3) {
+              const a = -Math.PI/2 + k * (Math.PI * 2 / 3);
+              ox = Math.cos(a) * subOrbR * 1.05; oz = Math.sin(a) * subOrbR * 1.05;
+            } else {
+              const a = (k % 4) * (Math.PI / 2) + Math.PI / 4;
+              ox = Math.cos(a) * subOrbR * 1.05; oz = Math.sin(a) * subOrbR * 1.05;
+              oy = Math.floor(k / 4) * subOrbR * 1.65;
+            }
+            items.push({
+              side: sideKey, kind: 'c', neg: false, frac: 1,
+              pos: [gx + ox, py + subOrbR + oy, gz + oz],
+              size: subOrbR, label: '1', dim: false
+            });
+          }
+        }
+        // Any remainder pearls float cleanly in the center above
+        const used = gCount * perWhole;
+        const remWhole = Math.max(0, cWhole - used);
+        for (let r = 0; r < remWhole; r++) {
+          items.push({
+            side: sideKey, kind: 'c', neg: false, frac: 1,
+            pos: [px + (r - (remWhole - 1) / 2) * subOrbR * 2.1, py + subOrbR * 2.9, pz],
+            size: subOrbR, label: '1', dim: false
+          });
+        }
+        if (cFrac > 0) {
+          items.push({
+            side: sideKey, kind: 'c', neg: false, frac: cFrac,
+            pos: [px, py + subOrbR * 3.1, pz],
+            size: subOrbR, label: formatVal(cFrac), dim: false
+          });
+        }
+      } else {
+        // Organic pyramid / cluster nest of iridescent pearls (just like reference photo!)
+        const shiftX = mixedPos ? 0.36 : 0.0;
+        const orbCoords = [];
+        // Layer 0 ring + center, Layer 1 nest, Layer 2 crown
+        const ring1 = mixedPos ? 4 : 6;
+        const r1 = mixedPos ? orbR * 1.55 : orbR * 2.05;
+        if (cShow === 1 && !cFrac) {
+          orbCoords.push([0, 0, 0]);
+        } else if (cShow === 2 && !cFrac) {
+          orbCoords.push([-orbR * 1.02, 0, 0.05], [orbR * 1.02, 0, -0.05]);
+        } else if (cShow === 3 && !cFrac) {
+          for (let i = 0; i < 3; i++) {
+            const a = Math.PI / 6 + i * Math.PI * 2 / 3;
+            orbCoords.push([Math.cos(a) * orbR * 1.15, 0, Math.sin(a) * orbR * 1.15]);
+          }
+        } else if (cShow === 4 && !cFrac) {
+          // Exact 3-base + 1-top pyramid from the user's reference photo!!
+          for (let i = 0; i < 3; i++) {
+            const a = Math.PI / 6 + i * Math.PI * 2 / 3;
+            orbCoords.push([Math.cos(a) * orbR * 1.16, 0, Math.sin(a) * orbR * 1.16]);
+          }
+          orbCoords.push([0, orbR * 1.62, 0]);
+        } else {
+          // General tidy multi-layer nest
+          orbCoords.push([0, 0, 0]);
+          for (let i = 0; i < ring1; i++) {
+            const a = (i / ring1) * Math.PI * 2 + 0.3;
+            orbCoords.push([Math.cos(a) * r1, 0, Math.sin(a) * r1]);
+          }
+          // Layer 1
+          const ring2 = mixedPos ? 3 : 5;
+          const r2 = orbR * 1.25;
+          for (let i = 0; i < ring2; i++) {
+            const a = (i / ring2) * Math.PI * 2 + 0.8;
+            orbCoords.push([Math.cos(a) * r2, orbR * 1.62, Math.sin(a) * r2]);
+          }
+          orbCoords.push([0, orbR * 1.65, 0]);
+          // Layer 2
+          for (let i = 0; i < 6; i++) {
+            const a = (i / 6) * Math.PI * 2;
+            orbCoords.push([Math.cos(a) * orbR * 0.9, orbR * 3.15, Math.sin(a) * orbR * 0.9]);
+          }
+        }
+
+        for (let i = 0; i < cShow; i++) {
+          const [ox, oy, oz] = orbCoords[i] || [0, orbR * 4, 0];
+          const dim = previewMeta ? (i >= cKeep) : false;
+          const lift = dim && previewMeta.op === '÷' ? 0.35 : 0;
+          items.push({
+            side: sideKey, kind: 'c', neg: false, frac: 1,
+            pos: [px + shiftX + ox, py + orbR + oy + lift, pz + oz],
+            size: orbR, label: '1', dim
+          });
+        }
+        if (cFrac > 0) {
+          const [ox, oy, oz] = orbCoords[cShow] || [0, orbR * 2.1, 0];
+          items.push({
+            side: sideKey, kind: 'c', neg: false, frac: cFrac,
+            pos: [px + shiftX + ox, py + orbR + oy, pz + oz],
+            size: orbR, label: formatVal(cFrac), dim: false
+          });
+        }
+        if (cWhole > C_CAP) {
+          items.push({ badgeOnly: true, side: sideKey, kind: 'c', pos: [px + shiftX, py + 1.55, pz], label: `${cWhole} total` });
+        }
+      }
+    }
+
+    // 3. NEGATIVE ANTI-GRAVITY BALLOONS (-x and -1) FLOATING UPWARD WITH TETHER STRINGS!
+    const negList = [];
+    if (xNeg) {
+      const nX = Math.min(xWhole, 6);
+      for (let i = 0; i < nX; i++) negList.push({ kind: 'x', frac: 1, label: '−x', dim: previewMeta ? i >= xKeep : false });
+      if (xFrac > 0) negList.push({ kind: 'x', frac: xFrac, label: `−${formatVal(xFrac)}x`, dim: false });
+    }
+    if (cNeg) {
+      const nC = Math.min(cWhole, 8);
+      for (let i = 0; i < nC; i++) negList.push({ kind: 'c', frac: 1, label: '−1', dim: previewMeta ? i >= cKeep : false });
+      if (cFrac > 0) negList.push({ kind: 'c', frac: cFrac, label: `−${formatVal(cFrac)}`, dim: false });
+    }
+
+    const nTotal = negList.length;
+    for (let i = 0; i < nTotal; i++) {
+      const nb = negList[i];
+      const spread = nTotal === 1 ? 0 : ((i / (nTotal - 1)) - 0.5) * Math.min(1.55, nTotal * 0.36);
+      const depthOff = (i % 2 === 0 ? 0.14 : -0.18);
+      const bob = Math.sin(timeS * 2.4 + i * 1.3 + (sideKey === 'left' ? 0 : 2)) * 0.07;
+      const baseH = nb.kind === 'x' ? 1.48 : 1.24;
+      const tierH = (i % 2) * 0.24;
+      const bSize = nb.kind === 'x' ? 0.42 : 0.27;
+      const anchor = [px + spread * 0.52, py + 0.04, pz + depthOff * 0.5];
+      const pos = [px + spread, py + baseH + tierH + bob + (nb.dim && previewMeta?.op === '÷' ? 0.35 : 0), pz + depthOff];
+      items.push({
+        side: sideKey, kind: nb.kind, neg: true, frac: nb.frac,
+        pos, anchor, size: bSize, label: nb.label, dim: nb.dim, rotY: Math.sin(timeS + i) * 0.15
+      });
+    }
+
+    return { items, halos };
+  }
+
+  function spawnSparkles(worldPos, count = 16) {
+    const colors = ['#f4837d', '#88d4f2', '#b38ef0', '#f7d46f', '#6dd3a8'];
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const el = (Math.random() - 0.2) * Math.PI;
+      const spd = 0.8 + Math.random() * 1.9;
+      sparkles.push({
+        pos: [...worldPos],
+        vel: [Math.cos(a) * Math.cos(el) * spd, Math.sin(el) * spd + 0.7, Math.sin(a) * Math.cos(el) * spd],
+        life: 0,
+        maxLife: 0.55 + Math.random() * 0.35,
+        color: colors[i % colors.length],
+        size: 3.5 + Math.random() * 4.5
+      });
+    }
+  }
+
+  function triggerZeroPairFX(sideKey, kind, count = 1) {
+    const pan = getPanWorldPos(sideKey);
+    const n = Math.min(count, 3);
+    for (let i = 0; i < n; i++) {
+      const off = (i - (n - 1) / 2) * 0.42;
+      zeroPairAnims.push({
+        side: sideKey,
+        kind,
+        startTime: performance.now() / 1000,
+        dur: 0.68,
+        pA: [pan[0] + off - 0.25, pan[1] + 0.45, pan[2] + 0.2],
+        pB: [pan[0] + off + 0.25, pan[1] + 1.15, pan[2] + 0.2],
+        popped: false
+      });
+    }
+  }
+
+  function getPanWorldPos(sideKey) {
+    const dir = sideKey === 'left' ? -1 : 1;
+    const endX = dir * ARM_LEN * Math.cos(phys.angle);
+    const endY = PIVOT_Y + dir * ARM_LEN * Math.sin(phys.angle);
+    const pulse = sideKey === 'left' ? phys.dropPulseL : phys.dropPulseR;
+    return [endX, endY - CORD_LEN - pulse, 0];
+  }
+
+  // Main 60fps Render Loop
+  let lastT = performance.now() / 1000;
+
+  function renderFrame() {
+    requestAnimationFrame(renderFrame);
+    if (!gl || !state) return;
+
+    const now = performance.now() / 1000;
+    const dt = Math.min(0.05, now - lastT);
+    lastT = now;
+
+    // Resize canvas cleanly to container DPI
+    const wrap = document.getElementById('canvasWrap');
+    const cssW = wrap.clientWidth || 640;
+    const cssH = wrap.clientHeight || 450;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (glCanvas.width !== Math.round(cssW * dpr) || glCanvas.height !== Math.round(cssH * dpr)) {
+      glCanvas.width = Math.round(cssW * dpr);
+      glCanvas.height = Math.round(cssH * dpr);
+      overlayCanvas.width = Math.round(cssW * dpr);
+      overlayCanvas.height = Math.round(cssH * dpr);
+    }
+
+    // Smooth camera orbit damping
+    cam.yaw += (cam.targetYaw - cam.yaw) * Math.min(1, dt * 10);
+    cam.pitch += (cam.targetPitch - cam.pitch) * Math.min(1, dt * 10);
+
+    // Beam spring-damper physics (heavier side dips DOWN!)
+    // Right heavier => diff > 0 => right pan lower => negative angle around Z!
+    const diff = (isBalanced() || scalePreview) ? 0 : (trueWeight(state.rhs) - trueWeight(state.lhs));
+    phys.targetAngle = Math.max(-MAX_TILT, Math.min(MAX_TILT, -diff * 0.055));
+    const stiffness = 36.0;
+    const damping = 6.2;
+    const accel = (phys.targetAngle - phys.angle) * stiffness - phys.vel * damping;
+    phys.vel += accel * dt;
+    phys.angle += phys.vel * dt;
+    phys.dropPulseL *= Math.exp(-dt * 12);
+    phys.dropPulseR *= Math.exp(-dt * 12);
+
+    // Viewport & Camera Matrices
+    gl.viewport(0, 0, glCanvas.width, glCanvas.height);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.useProgram(prog);
+
+    const aspect = cssW / cssH;
+    // Slightly adapt distance for narrow screens so both pans stay framed generously
+    const effDist = aspect < 1.15 ? cam.dist * (1.15 / Math.max(0.75, aspect)) : cam.dist;
+    const camPos = [
+      Math.sin(cam.yaw) * Math.cos(cam.pitch) * effDist,
+      cam.lookY + Math.sin(cam.pitch) * effDist,
+      Math.cos(cam.yaw) * Math.cos(cam.pitch) * effDist
+    ];
+    const proj = M4.perspective(33 * Math.PI / 180, aspect, 0.2, 50);
+    const view = M4.lookAt(camPos, [0, cam.lookY, 0], [0, 1, 0]);
+    const vp = M4.multiply(proj, view);
+
+    gl.uniformMatrix4fv(locs.uVP, false, vp);
+    gl.uniform3fv(locs.uCamPos, camPos);
+    gl.uniform1f(locs.uTime, now);
+
+    // Compute exact beam endpoints & hanging pan centers
+    const leftEnd  = [-ARM_LEN * Math.cos(phys.angle), PIVOT_Y - ARM_LEN * Math.sin(phys.angle), 0];
+    const rightEnd = [ ARM_LEN * Math.cos(phys.angle), PIVOT_Y + ARM_LEN * Math.sin(phys.angle), 0];
+    const leftPan  = [leftEnd[0],  leftEnd[1]  - CORD_LEN - phys.dropPulseL, 0];
+    const rightPan = [rightEnd[0], rightEnd[1] - CORD_LEN - phys.dropPulseR, 0];
+
+    // 1. SOFT STUDIO CONTACT SHADOWS ON FLOOR (y = 0.004)
+    drawMesh(meshes.shadow, M4.trs([0, 0.004, 0], [0,0,0], [1.75, 1, 1.55]), PAL.shadow, 0.26, 3, 0, false);
+    const sL = 1.35 + leftPan[1] * 0.16;
+    const aL = Math.max(0.08, 0.24 - leftPan[1] * 0.06);
+    drawMesh(meshes.shadow, M4.trs([leftPan[0], 0.004, 0], [0,0,0], [sL, 1, sL * 0.85]), PAL.shadow, aL, 3, 0, false);
+    const sR = 1.35 + rightPan[1] * 0.16;
+    const aR = Math.max(0.08, 0.24 - rightPan[1] * 0.06);
+    drawMesh(meshes.shadow, M4.trs([rightPan[0], 0.004, 0], [0,0,0], [sR, 1, sR * 0.85]), PAL.shadow, aR, 3, 0, false);
+
+    // 2. OPAQUE 3D SCALE SCULPTURE (exact reference aesthetic!)
+    drawMesh(meshes.baseOuter, M4.identity(), PAL.lav, 1.0, 0);
+    drawMesh(meshes.baseInner, M4.identity(), PAL.cream, 1.0, 0);
+    drawMesh(meshes.pillar, M4.identity(), PAL.lav, 1.0, 0);
+
+    // Rounded Cream Beam
+    drawMesh(meshes.beam, M4.trs([0, PIVOT_Y, 0], [0, 0, phys.angle], [5.48, 0.30, 0.26]), PAL.cream, 1.0, 0);
+    // Cute Lavender Pivot Housing, Cream Center Pin & 3D Equilibrium Needle Jewel!
+    drawMesh(meshes.cube, M4.trs([0, PIVOT_Y, 0], [0, 0, 0], [0.46, 0.56, 0.42]), PAL.lavSoft, 1.0, 0);
+    drawMesh(meshes.sphere, M4.trs([0, PIVOT_Y, 0.22], [0, 0, 0], [0.16, 0.16, 0.10]), PAL.cream, 1.0, 0);
+    // Live physical equilibrium pointer riding on the beam!
+    const needleTip = [-Math.sin(phys.angle) * 0.52, PIVOT_Y + Math.cos(phys.angle) * 0.52, 0.05];
+    drawRod([0, PIVOT_Y + 0.16, 0.05], needleTip, 0.032, PAL.cream, 1.0, 0);
+    const jewelCol = isBalanced() ? [0.32, 0.78, 0.58] : [0.94, 0.45, 0.42];
+    drawMesh(meshes.sphere, M4.trs(needleTip, [0,0,0], [0.10, 0.10, 0.10]), jewelCol, 1.0, 0, isBalanced() ? 0.25 : 0.6);
+
+    // End Knobs + 3 Lavender Suspension Cords per Pan + Sculpted Dish Pans + Soft Interior Dish Shadow
+    for (const [endPt, panPt] of [[leftEnd, leftPan], [rightEnd, rightPan]]) {
+      // Cute cord knot ring under beam tip
+      drawMesh(meshes.sphere, M4.trs([endPt[0], endPt[1] - 0.16, 0], [0,0,0], [0.11, 0.13, 0.11]), PAL.cord, 1.0, 0);
+      const topHook = [endPt[0], endPt[1] - 0.18, 0];
+      // Front-left, Front-right, Back-center cords -> iconic triangle silhouette!
+      const rimPts = [
+        [panPt[0] - 1.08, panPt[1] + 0.14, 0.26],
+        [panPt[0] + 1.08, panPt[1] + 0.14, 0.26],
+        [panPt[0],        panPt[1] + 0.14, -1.06]
+      ];
+      for (const rp of rimPts) {
+        drawRod(topHook, rp, 0.036, PAL.cord, 1.0, 0);
+      }
+      // Dish pan
+      drawMesh(meshes.pan, M4.trs(panPt, [0, 0, 0], [1, 1, 1]), PAL.lavSoft, 1.0, 0);
+      // Soft grounding contact shadow inside dish so cubes & pearls sit physically on the surface
+      drawMesh(meshes.shadow, M4.trs([panPt[0], panPt[1] + 0.008, panPt[2]], [0,0,0], [0.85, 1, 0.85]), [0.42, 0.45, 0.68], 0.18, 3, 0, false);
+    }
+
+    // 3. COMPUTE ITEMS & FAIR-SHARE HALOS FOR BOTH PANS
+    const fs = computeFairShareGroups(state);
+    const lPrev = scalePreview && (scalePreview.side === 'left' || scalePreview.side === 'both') ? scalePreview : null;
+    const rPrev = scalePreview && (scalePreview.side === 'right' || scalePreview.side === 'both') ? scalePreview : null;
+
+    const leftLayout  = layoutPanItems('left',  state.lhs, leftPan,  fs.left,  lPrev, now);
+    const rightLayout = layoutPanItems('right', state.rhs, rightPan, fs.right, rPrev, now);
+    const allItems = [...leftLayout.items, ...rightLayout.items];
+    const allHalos = [...leftLayout.halos, ...rightLayout.halos];
+
+    // Draw translucent Fair-Share Halo Discs on pan surface first
+    for (const h of allHalos) {
+      drawMesh(meshes.halo, M4.trs(h.pos, [0,0,0], [h.radius, 1, h.radius]), h.color, 0.45, 4, 0.2, false);
+    }
+
+    // Helper: check if item is highlighted by equation hover or direct 3D hover
+    const isHighlighted = (it) => {
+      if (hoverFilter && hoverFilter.side === it.side && hoverFilter.kind === it.kind) return true;
+      if (hoveredItem && hoveredItem.side === it.side && hoveredItem.kind === it.kind && hoveredItem.neg === it.neg) return true;
+      return false;
+    };
+
+    // Draw opaque items (+x clay cubes) first, then translucent items (pearls, balloons, glass reveal) sorted back-to-front
+    const opaqueQueue = [];
+    const transQueue = [];
+
+    for (const it of allItems) {
+      if (it.badgeOnly) continue;
+      if (it.kind === 'x' && !it.neg && !it.dim && !it.isSolvedReveal && it.frac >= 0.99) {
+        opaqueQueue.push(it);
+      } else {
+        transQueue.push(it);
+      }
+    }
+
+    // Draw opaque +x clay cubes
+    for (const it of opaqueQueue) {
+      const hl = isHighlighted(it);
+      const lift = hl ? Math.abs(Math.sin(now * 6)) * 0.09 + 0.05 : 0;
+      const pos = [it.pos[0], it.pos[1] + lift, it.pos[2]];
+      it.renderPos = pos;
+      drawMesh(
+        meshes.cube,
+        M4.trs(pos, [0, it.rotY || 0, 0], [it.size, it.size, it.size]),
+        PAL.coral,
+        1.0,
+        0,
+        hl ? 0.9 : 0.0,
+        true
+      );
+    }
+
+    // Draw balloon tether strings before translucent balloons
+    for (const it of transQueue) {
+      if (it.neg && it.anchor) {
+        drawRod(it.anchor, [it.pos[0], it.pos[1] - it.size * 0.65, it.pos[2]], 0.015, PAL.cord, it.dim ? 0.28 : 0.72, 0);
+      }
+    }
+
+    // Sort translucent objects back-to-front relative to camera
+    transQueue.sort((a, b) => {
+      const da = Math.hypot(a.pos[0]-camPos[0], a.pos[1]-camPos[1], a.pos[2]-camPos[2]);
+      const db = Math.hypot(b.pos[0]-camPos[0], b.pos[1]-camPos[1], b.pos[2]-camPos[2]);
+      return db - da;
+    });
+
+    for (const it of transQueue) {
+      const hl = isHighlighted(it);
+      const lift = hl ? Math.abs(Math.sin(now * 6)) * 0.08 + 0.04 : 0;
+      const pos = [it.pos[0], it.pos[1] + lift, it.pos[2]];
+      it.renderPos = pos;
+      const alpha = it.dim ? 0.28 : 1.0;
+
+      if (it.isSolvedReveal) {
+        // MYSTERY BOX REVEAL! Crystal-clear glass x cube with unmistakable countable glowing pearls inside!
+        const val = Math.abs(state.root || 0);
+        const innerCount = Math.min(Math.floor(val + 1e-6), 9);
+        const hasHalf = (val - innerCount) > 0.15;
+        const miniR = innerCount > 4 ? 0.088 : 0.118;
+        const totalIn = innerCount + (hasHalf ? 1 : 0);
+        for (let k = 0; k < Math.max(1, totalIn); k++) {
+          let ox = 0, oy = 0, oz = 0;
+          if (totalIn === 1) { ox = 0; oy = 0; oz = 0; }
+          else if (totalIn === 2) { ox = (k === 0 ? -0.14 : 0.14); }
+          else if (totalIn === 3) {
+            const a = -Math.PI * 0.5 + k * (Math.PI * 2 / 3);
+            ox = Math.cos(a) * 0.15; oy = (k === 0 ? 0.11 : -0.09); oz = Math.sin(a) * 0.08;
+          } else {
+            const a = (k / totalIn) * Math.PI * 2 + now * 0.55;
+            ox = Math.cos(a) * 0.15; oy = (k % 2 === 0 ? 0.08 : -0.09); oz = Math.sin(a) * 0.13;
+          }
+          const isFracOrb = hasHalf && k === totalIn - 1;
+          const mp = [pos[0] + ox, pos[1] + 0.04 + oy, pos[2] + oz];
+          drawMesh(isFracOrb ? meshes.halfSphere : meshes.sphere, M4.trs(mp, [0,0,0], [miniR, miniR, miniR]), [0.48, 0.78, 0.96], 0.99, 0, 0.25, false);
+        }
+        drawMesh(meshes.cube, M4.trs([pos[0], pos[1] + 0.04, pos[2]], [0, Math.sin(now * 0.8) * 0.25, 0], [it.size * 1.34, it.size * 1.34, it.size * 1.34]), PAL.coral, 0.82, 4, 0.35, false);
+      } else if (it.kind === 'x' && !it.neg) {
+        // Dim or partial +x cube
+        const sx = it.size * Math.max(0.32, it.frac);
+        drawMesh(meshes.cube, M4.trs(pos, [0, it.rotY || 0, 0], [sx, it.size, it.size]), PAL.coral, it.dim ? 0.28 : 0.85, 0, hl ? 0.8 : 0, false);
+      } else if (it.kind === 'c' && !it.neg) {
+        // Iridescent Pearl Orb (whole or sliced partial!)
+        const mesh = it.frac < 0.98 ? meshes.halfSphere : meshes.sphere;
+        drawMesh(mesh, M4.trs(pos, [0, 0, 0], [it.size, it.size, it.size]), PAL.pearl, alpha, 1, hl ? 0.95 : 0.0, false);
+      } else if (it.neg && it.kind === 'x') {
+        // Anti-gravity -x lilac cube-balloon
+        drawMesh(meshes.cube, M4.trs(pos, [0, it.rotY || 0, 0], [it.size, it.size, it.size]), PAL.violetX, alpha, 2, hl ? 0.9 : 0.0, false);
+      } else if (it.neg && it.kind === 'c') {
+        // Anti-gravity -1 lilac bubble-balloon
+        drawMesh(meshes.sphere, M4.trs(pos, [0, 0, 0], [it.size, it.size * 1.12, it.size]), PAL.violet, alpha, 2, hl ? 0.9 : 0.0, false);
+      }
+    }
+
+    // 4. ZERO-PAIR ANNIHILATION ANIMATION (Positive + Negative merge & pop!)
+    const activeZPs = [];
+    for (const zp of zeroPairAnims) {
+      const p = (now - zp.startTime) / zp.dur;
+      if (p >= 1) continue;
+      const ease = p < 0.7 ? (p / 0.7) * (p / 0.7) : 1;
+      const mid = [
+        (zp.pA[0] + zp.pB[0]) * 0.5,
+        (zp.pA[1] + zp.pB[1]) * 0.5 + p * 0.55,
+        (zp.pA[2] + zp.pB[2]) * 0.5
+      ];
+      if (p < 0.72) {
+        const aPos = [
+          zp.pA[0] + (mid[0] - zp.pA[0]) * ease,
+          zp.pA[1] + (mid[1] - zp.pA[1]) * ease,
+          zp.pA[2] + (mid[2] - zp.pA[2]) * ease
+        ];
+        const bPos = [
+          zp.pB[0] + (mid[0] - zp.pB[0]) * ease,
+          zp.pB[1] + (mid[1] - zp.pB[1]) * ease,
+          zp.pB[2] + (mid[2] - zp.pB[2]) * ease
+        ];
+        const sc = (zp.kind === 'x' ? 0.42 : 0.26) * (1 - p * 0.35);
+        drawMesh(zp.kind === 'x' ? meshes.cube : meshes.sphere, M4.trs(aPos, [0, p*4, 0], [sc, sc, sc]), zp.kind === 'x' ? PAL.coral : PAL.pearl, 0.95, zp.kind === 'x' ? 0 : 1, 0.8, false);
+        drawMesh(zp.kind === 'x' ? meshes.cube : meshes.sphere, M4.trs(bPos, [0, -p*4, 0], [sc, sc, sc]), PAL.violet, 0.95, 2, 0.8, false);
+      } else if (!zp.popped) {
+        zp.popped = true;
+        spawnSparkles(mid, 18);
+        SFX.zeroPairPop();
+      }
+      zp.mid = mid;
+      zp.progress = p;
+      activeZPs.push(zp);
+    }
+    zeroPairAnims = activeZPs;
+
+    gl.depthMask(true);
+
+    // 5. CRISP 2D OVERLAY LAYER (Labels, Zero-Pair Callouts, Sparkles, Hit-Testing!)
+    ovCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ovCtx.clearRect(0, 0, cssW, cssH);
+
+    pickedItems = [];
+
+    // Draw subtle luminous visual link tether from top Equation Bridge down to hovered pan!
+    if (hoverFilter) {
+      const targetPan = hoverFilter.side === 'left' ? leftPan : rightPan;
+      const panScr = M4.projectPoint([targetPan[0], targetPan[1] + 0.55, 0], vp, cssW, cssH);
+      if (panScr) {
+        ovCtx.save();
+        const startX = hoverFilter.side === 'left' ? cssW * 0.26 : cssW * 0.74;
+        ovCtx.strokeStyle = hoverFilter.kind === 'x' ? 'rgba(240, 123, 116, 0.65)' : 'rgba(103, 183, 216, 0.70)';
+        ovCtx.lineWidth = 2.5;
+        ovCtx.setLineDash([6, 5]);
+        ovCtx.beginPath();
+        ovCtx.moveTo(startX, 6);
+        ovCtx.quadraticCurveTo(startX, panScr.y * 0.5, panScr.x, panScr.y - 34);
+        ovCtx.stroke();
+        ovCtx.setLineDash([]);
+        ovCtx.fillStyle = hoverFilter.kind === 'x' ? '#f07b74' : '#4fa8cc';
+        ovCtx.beginPath();
+        ovCtx.arc(panScr.x, panScr.y - 34, 4.5, 0, Math.PI * 2);
+        ovCtx.fill();
+        ovCtx.restore();
+      }
+    }
+
+    // Track drawn label centers to prevent messy overlapping "1 1 1" labels on dense pearl stacks
+    const drawnLabelPts = [];
+    // Sort items front-to-back so front-most pearl labels always win priority!
+    const labelSorted = allItems.map(it => {
+      const p3 = it.renderPos || it.pos;
+      const scr = M4.projectPoint(p3, vp, cssW, cssH);
+      return { it, scr };
+    }).filter(e => e.scr).sort((a, b) => a.scr.z - b.scr.z);
+
+    // Draw crisp embossed labels on every 3D object
+    for (const { it, scr } of labelSorted) {
+      if (it.badgeOnly) {
+        ovCtx.save();
+        ovCtx.font = '800 12px "JetBrains Mono", monospace';
+        const tw = ovCtx.measureText(it.label).width + 16;
+        ovCtx.fillStyle = 'rgba(53, 43, 68, 0.82)';
+        roundRect(ovCtx, scr.x - tw/2, scr.y - 12, tw, 24, 12);
+        ovCtx.fill();
+        ovCtx.fillStyle = '#fff';
+        ovCtx.textAlign = 'center';
+        ovCtx.textBaseline = 'middle';
+        ovCtx.fillText(it.label, scr.x, scr.y);
+        ovCtx.restore();
+        continue;
+      }
+
+      const pxRadius = Math.max(15, it.size * 340 * scr.scale);
+      pickedItems.push({ ...it, sx: scr.x, sy: scr.y, sr: pxRadius, depth: scr.z });
+
+      if (it.isSolvedReveal) {
+        ovCtx.save();
+        const tag = `x = ${formatVal(state.root)} pearls!`;
+        ovCtx.font = '900 13px "JetBrains Mono", monospace';
+        const tw = ovCtx.measureText(tag).width + 18;
+        ovCtx.fillStyle = 'rgba(46, 152, 108, 0.94)';
+        roundRect(ovCtx, scr.x - tw/2, scr.y - pxRadius - 30, tw, 26, 13);
+        ovCtx.fill();
+        ovCtx.fillStyle = '#fff';
+        ovCtx.textAlign = 'center';
+        ovCtx.textBaseline = 'middle';
+        ovCtx.fillText(tag, scr.x, scr.y - pxRadius - 17);
+        ovCtx.restore();
+        continue;
+      }
+
+      // Skip crowded rear "1" labels if another closer label already occupies this exact spot
+      const tooClose = it.kind === 'c' && !it.neg && drawnLabelPts.some(p => Math.hypot(p.x - scr.x, p.y - scr.y) < 16);
+      if (tooClose) continue;
+      drawnLabelPts.push({ x: scr.x, y: scr.y });
+
+      ovCtx.save();
+      ovCtx.globalAlpha = it.dim ? 0.35 : 0.96;
+      const fontSize = Math.max(11, Math.min(18, Math.round(pxRadius * 0.68)));
+      ovCtx.font = `900 ${fontSize}px "JetBrains Mono", monospace`;
+      ovCtx.textAlign = 'center';
+      ovCtx.textBaseline = 'middle';
+      if (it.kind === 'x' && !it.neg) {
+        ovCtx.fillStyle = 'rgba(255, 252, 249, 0.96)';
+        ovCtx.shadowColor = 'rgba(150, 48, 42, 0.45)';
+        ovCtx.shadowBlur = 4;
+      } else if (it.kind === 'c' && !it.neg) {
+        ovCtx.fillStyle = '#2d5c78';
+        ovCtx.shadowColor = 'rgba(255, 255, 255, 0.95)';
+        ovCtx.shadowBlur = 6;
+      } else {
+        ovCtx.fillStyle = '#ffffff';
+        ovCtx.shadowColor = 'rgba(78, 42, 140, 0.55)';
+        ovCtx.shadowBlur = 5;
+      }
+      ovCtx.fillText(it.label, scr.x, scr.y + 0.5);
+      ovCtx.restore();
+    }
+
+    // Draw Fair-Share "Equal Share" hint pill CLEANLY at top-center above beam (ZERO overlap with pan pills!)
+    if ((fs.left || fs.right) && isBalanced() && !isSolved()) {
+      const nGroups = (fs.right || fs.left).groups;
+      ovCtx.save();
+      const msg = `✨ Fair Share: Grouped into ${nGroups} equal clusters — divide both sides by ${nGroups}!`;
+      ovCtx.font = '800 12.5px "Plus Jakarta Sans", sans-serif';
+      const tw = ovCtx.measureText(msg).width + 24;
+      const bx = cssW * 0.5;
+      const by = 24;
+      ovCtx.fillStyle = 'rgba(255, 253, 250, 0.92)';
+      ovCtx.strokeStyle = 'rgba(66, 166, 125, 0.55)';
+      ovCtx.lineWidth = 1.5;
+      roundRect(ovCtx, bx - tw/2, by - 14, tw, 28, 14);
+      ovCtx.fill();
+      ovCtx.stroke();
+      ovCtx.fillStyle = '#217553';
+      ovCtx.textAlign = 'center';
+      ovCtx.textBaseline = 'middle';
+      ovCtx.fillText(msg, bx, by);
+      ovCtx.restore();
+    }
+
+    // Draw pan expression pills floating cleanly right beneath each 3D dish!
+    for (const [sideKey, panPt, term] of [['left', leftPan, state.lhs], ['right', rightPan, state.rhs]]) {
+      const sp = M4.projectPoint([panPt[0], panPt[1] - 0.30, 0.3], vp, cssW, cssH);
+      if (!sp) continue;
+      const txt = sideToString(term);
+      ovCtx.save();
+      ovCtx.font = '800 14px "JetBrains Mono", monospace';
+      const tw = Math.max(46, ovCtx.measureText(txt).width + 22);
+      ovCtx.fillStyle = 'rgba(255, 252, 248, 0.88)';
+      ovCtx.strokeStyle = 'rgba(148, 163, 223, 0.45)';
+      ovCtx.lineWidth = 1.5;
+      roundRect(ovCtx, sp.x - tw/2, sp.y - 13, tw, 26, 13);
+      ovCtx.fill();
+      ovCtx.stroke();
+      ovCtx.fillStyle = '#352b44';
+      ovCtx.textAlign = 'center';
+      ovCtx.textBaseline = 'middle';
+      ovCtx.fillText(txt, sp.x, sp.y + 0.5);
+      ovCtx.restore();
+    }
+
+    // Draw Zero-Pair floating "+1 + (−1) = 0!" pop pills
+    for (const zp of zeroPairAnims) {
+      if (!zp.mid) continue;
+      const sp = M4.projectPoint([zp.mid[0], zp.mid[1] + 0.45, zp.mid[2]], vp, cssW, cssH);
+      if (!sp) continue;
+      ovCtx.save();
+      ovCtx.globalAlpha = Math.sin(Math.min(1, zp.progress) * Math.PI);
+      const txt = zp.kind === 'x' ? 'Zero Pair! x + (−x) = 0' : 'Zero Pair! +1 + (−1) = 0';
+      ovCtx.font = '800 13px "JetBrains Mono", monospace';
+      const tw = ovCtx.measureText(txt).width + 20;
+      ovCtx.fillStyle = 'rgba(124, 86, 199, 0.92)';
+      roundRect(ovCtx, sp.x - tw/2, sp.y - 14, tw, 28, 14);
+      ovCtx.fill();
+      ovCtx.fillStyle = '#fff';
+      ovCtx.textAlign = 'center';
+      ovCtx.textBaseline = 'middle';
+      ovCtx.fillText(txt, sp.x, sp.y);
+      ovCtx.restore();
+    }
+
+    // Draw Sparkle Particles
+    const aliveSp = [];
+    for (const spk of sparkles) {
+      spk.life += dt;
+      if (spk.life >= spk.maxLife) continue;
+      spk.pos[0] += spk.vel[0] * dt;
+      spk.pos[1] += spk.vel[1] * dt;
+      spk.pos[2] += spk.vel[2] * dt;
+      spk.vel[1] -= 3.2 * dt;
+      const scr = M4.projectPoint(spk.pos, vp, cssW, cssH);
+      if (scr) {
+        const a = 1 - spk.life / spk.maxLife;
+        ovCtx.save();
+        ovCtx.globalAlpha = a;
+        ovCtx.fillStyle = spk.color;
+        ovCtx.beginPath();
+        ovCtx.arc(scr.x, scr.y, spk.size * (0.5 + a * 0.5), 0, Math.PI * 2);
+        ovCtx.fill();
+        ovCtx.restore();
+      }
+      aliveSp.push(spk);
+    }
+    sparkles = aliveSp;
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  // =========================================================================
+  // 5. SYNCHRONIZED EQUATION UI, SMART COACH & STEP LADDER
+  // =========================================================================
+  function renderSidePills(containerId, sideKey, term) {
+    const el = document.getElementById(containerId);
+    el.innerHTML = '';
+    const hasX = Math.abs(term.x) > 1e-7;
+    const hasC = Math.abs(term.c) > 1e-7;
+
+    if (!hasX && !hasC) {
+      const z = document.createElement('span');
+      z.className = 'term-chip kind-zero';
+      z.textContent = '0';
+      el.appendChild(z);
+      return;
+    }
+
+    if (hasX) {
+      const neg = term.x < 0;
+      const chip = document.createElement('span');
+      chip.className = `term-chip ${neg ? 'kind-xn' : 'kind-x'}`;
+      chip.dataset.side = sideKey;
+      chip.dataset.kind = 'x';
+      const dot = document.createElement('span');
+      dot.className = `term-dot ${neg ? 'balloon' : 'cube'}`;
+      chip.appendChild(dot);
+      chip.appendChild(document.createTextNode(fmtTerm(term.x, true, 'x')));
+      wireTermHover(chip, sideKey, 'x');
+      el.appendChild(chip);
+    }
+
+    if (hasX && hasC) {
+      const join = document.createElement('span');
+      join.className = 'op-join';
+      join.textContent = term.c < 0 ? '−' : '+';
+      el.appendChild(join);
+    }
+
+    if (hasC) {
+      const neg = term.c < 0;
+      const chip = document.createElement('span');
+      chip.className = `term-chip ${neg ? 'kind-cn' : 'kind-c'}`;
+      chip.dataset.side = sideKey;
+      chip.dataset.kind = 'c';
+      const dot = document.createElement('span');
+      dot.className = `term-dot ${neg ? 'balloon' : 'orb'}`;
+      chip.appendChild(dot);
+      const txt = hasX ? formatVal(Math.abs(term.c)) : fmtTerm(term.c, true, '');
+      chip.appendChild(document.createTextNode(txt));
+      wireTermHover(chip, sideKey, 'c');
+      el.appendChild(chip);
+    }
+  }
+
+  function wireTermHover(chip, sideKey, kind) {
+    chip.title = 'Click to pre-fill the inverse operation to clear or isolate this term!';
+    chip.addEventListener('pointerenter', () => {
+      hoverFilter = { side: sideKey, kind };
+      chip.classList.add('glow');
+    });
+    chip.addEventListener('pointerleave', () => {
+      hoverFilter = null;
+      chip.classList.remove('glow');
+    });
+    // Interactive "Tap a Term to Target It!" algebraic bridge!
+    chip.addEventListener('click', () => {
+      if (!state || isAnimating || isSolved()) return;
+      const term = sideKey === 'left' ? state.lhs : state.rhs;
+      const other = sideKey === 'left' ? state.rhs : state.lhs;
+      const rib = document.getElementById('bridgeRibbon');
+      if (kind === 'c' && Math.abs(term.c) > 1e-7) {
+        const invOp = term.c > 0 ? '-' : '+';
+        const invVal = Math.abs(term.c);
+        setOpAndUnit(invOp, 'const', invVal);
+        const sym = invOp === '-' ? '−' : '+';
+        rib.innerHTML = `Targeted <strong>${fmtTerm(term.c, true, '')}</strong> on the ${sideKey} pan → pre-filled <span class="bridge-op">${sym} ${formatVal(invVal)}</span> to turn it into <strong>0</strong>!`;
+      } else if (kind === 'x' && Math.abs(term.x) > 1e-7) {
+        // If x is on BOTH sides, suggest subtracting this x term; if x is alone (Nx = M), suggest dividing by N!
+        if (Math.abs(other.x) > 1e-7) {
+          const invOp = term.x > 0 ? '-' : '+';
+          const invVal = Math.abs(term.x);
+          setOpAndUnit(invOp, 'x', invVal);
+          const sym = invOp === '-' ? '−' : '+';
+          rib.innerHTML = `Targeted <strong>${fmtTerm(term.x, true, 'x')}</strong> → pre-filled <span class="bridge-op">${sym} ${formatVal(invVal)}x</span> to gather all <strong>x</strong> on one pan!`;
+        } else if (Math.abs(term.c) < 1e-7 && Math.abs(term.x - 1) > 1e-6) {
+          setOpAndUnit('÷', 'const', term.x);
+          rib.innerHTML = `Targeted <strong>${fmtTerm(term.x, true, 'x')}</strong> → pre-filled <span class="bridge-op">÷ ${formatVal(term.x)}</span> to find the weight of <strong>1x</strong>!`;
+        }
+      }
+      rib.classList.remove('flash');
+      void rib.offsetWidth;
+      rib.classList.add('flash');
+    });
+  }
+
+  function syncTermChipGlow() {
+    document.querySelectorAll('.term-chip').forEach(c => {
+      const match = hoveredItem && c.dataset.side === hoveredItem.side && c.dataset.kind === hoveredItem.kind;
+      c.classList.toggle('glow', !!match);
+    });
+  }
+
+  function updateCoach() {
+    const el = document.getElementById('coachText');
+    const bal = isBalanced();
+    if (!bal) {
+      const heavier = trueWeight(state.lhs) > trueWeight(state.rhs) ? 'left' : 'right';
+      el.innerHTML = `⚠️ The <strong>${heavier} pan</strong> dropped lower because both sides are no longer equal. Apply the exact same move to the other side (or hit <strong>Undo</strong>) to restore <code>=</code>!`;
+      return;
+    }
+    if (isSolved()) {
+      const ans = formatVal(state.root);
+      el.innerHTML = `🎉 Brilliant! You isolated <code>x = ${ans}</code> while keeping the scale balanced at every step. Click <strong>Peek Inside x</strong> to verify by substitution!`;
+      return;
+    }
+    const { x: lx, c: lc } = state.lhs;
+    const { x: rx, c: rc } = state.rhs;
+    const hasLX = Math.abs(lx) > 1e-7, hasRX = Math.abs(rx) > 1e-7;
+    const hasLC = Math.abs(lc) > 1e-7, hasRC = Math.abs(rc) > 1e-7;
+
+    if (hasLX && hasRX) {
+      const smaller = Math.abs(lx) <= Math.abs(rx) ? lx : rx;
+      const opWord = smaller > 0 ? `− ${formatVal(smaller)}x` : `+ ${formatVal(Math.abs(smaller))}x`;
+      el.innerHTML = `There are <code>x</code> terms on <strong>both pans</strong>. Try applying <code>${opWord}</code> to both sides so all mystery cubes gather on one pan!`;
+      return;
+    }
+
+    const xSide = hasLX ? state.lhs : state.rhs;
+    const xSideName = hasLX ? 'left' : 'right';
+    if (Math.abs(xSide.c) > 1e-7) {
+      if (xSide.c > 0) {
+        el.innerHTML = `Goal: get <code>${fmtTerm(xSide.x, true, 'x')}</code> alone on the ${xSideName} pan. There are <code>+${formatVal(xSide.c)}</code> pearls beside it — what if you subtract <code>${formatVal(xSide.c)}</code> from both sides?`;
+      } else {
+        const k = formatVal(Math.abs(xSide.c));
+        el.innerHTML = `Look at those <code>${k}</code> lilac balloons pulling up on the ${xSideName} pan (<code>−${k}</code>). Try adding <code>+${k}</code> pearls to both sides to make <strong>Zero Pairs</strong>!`;
+      }
+      return;
+    }
+
+    if (Math.abs(xSide.x + 1) < 1e-6) {
+      el.innerHTML = `Almost solved! You have <code>−x</code> (a negative balloon). Multiply or divide both sides by <code>−1</code> to flip it into positive <code>x</code>.`;
+      return;
+    }
+
+    if (Math.abs(xSide.x) > 1e-7 && Math.abs(xSide.x - 1) > 1e-6) {
+      const k = formatVal(xSide.x);
+      el.innerHTML = `Final step! <code>${k}</code> mystery cubes balance the other pan. Divide both sides by <code>${k}</code> to find what <strong>one</strong> <code>x</code> weighs!`;
+      return;
+    }
+
+    el.innerHTML = `Try applying any operation to both sides and watch how the 3D scale and equation move in lockstep.`;
+  }
+
+  function updateEquationUI(bridgeHTML = null) {
+    renderSidePills('lhsPills', 'left', state.lhs);
+    renderSidePills('rhsPills', 'right', state.rhs);
+
+    const signPill = document.getElementById('eqSignPill');
+    const balLbl = document.getElementById('balanceLabel');
+    signPill.classList.remove('unbalanced', 'pending');
+    balLbl.classList.remove('unbalanced', 'pending');
+
+    if (scalePreview) {
+      signPill.classList.add('pending');
+      balLbl.classList.add('pending');
+      signPill.textContent = scalePreview.op;
+      balLbl.textContent = scalePreview.op === '÷'
+        ? `Splitting into ${formatVal(scalePreview.value)} equal groups...`
+        : `Multiplying ×${formatVal(scalePreview.value)}...`;
+    } else if (isBalanced()) {
+      signPill.textContent = '=';
+      balLbl.textContent = 'Balanced';
+    } else {
+      signPill.classList.add('unbalanced');
+      balLbl.classList.add('unbalanced');
+      const leftHeavy = trueWeight(state.lhs) > trueWeight(state.rhs);
+      signPill.textContent = leftHeavy ? '>' : '<';
+      balLbl.textContent = leftHeavy ? 'Left Heavier (≠)' : 'Right Heavier (≠)';
+    }
+
+    if (bridgeHTML) {
+      const rib = document.getElementById('bridgeRibbon');
+      rib.innerHTML = bridgeHTML;
+      rib.classList.remove('flash');
+      void rib.offsetWidth;
+      rib.classList.add('flash');
+    }
+
+    updateCoach();
+    updateOpPreview();
+    checkVictoryUI();
+  }
+
+  function renderLadder() {
+    const ul = document.getElementById('ladderList');
+    ul.innerHTML = '';
+    document.getElementById('stepCountLabel').textContent = `${history.length} ${history.length === 1 ? 'step' : 'steps'}`;
+
+    const startLi = document.createElement('li');
+    startLi.className = 'ladder-item start';
+    startLi.innerHTML = `
+      <div class="ladder-meta"><span>Start Equation</span><span>Balanced</span></div>
+      <div class="ladder-eq"><span class="l">${sideToString(originalEq.lhs)}</span><span class="eq">=</span><span class="r">${sideToString(originalEq.rhs)}</span></div>
+    `;
+    ul.appendChild(startLi);
+
+    history.forEach((h, i) => {
+      const li = document.createElement('li');
+      li.className = 'ladder-item ' + (h.cls || '');
+      const eqSym = h.balanced ? '=' : '≠';
+      li.innerHTML = `
+        <div class="ladder-meta"><span>Step ${i + 1} · ${h.action}</span><span>${h.badge || ''}</span></div>
+        <div class="ladder-eq"><span class="l">${h.lhsStr}</span><span class="eq ${h.balanced ? '' : 'neq'}">${eqSym}</span><span class="r">${h.rhsStr}</span></div>
+      `;
+      ul.appendChild(li);
+    });
+    ul.scrollTop = ul.scrollHeight;
+  }
+
+  function updateOpPreview() {
+    const el = document.getElementById('opPreviewLine');
+    if (!state) return;
+    if (isSolved() && !scalePreview) {
+      el.innerHTML = `<strong style="color:#217553;">✓ Solved! x = ${formatVal(state.root)}</strong> — try Next Challenge or Reset`;
+      return;
+    }
+    const v = getOpVal();
+    const valStr = curUnit === 'x' ? (Math.abs(v) === 1 ? 'x' : `${formatVal(v)}x`) : formatVal(v);
+    const sym = curOp === '-' ? '−' : curOp;
+    const scope = mode === 'guided' ? 'both sides' : 'chosen side(s)';
+    el.innerHTML = `Next move: <strong>${sym} ${valStr}</strong> on ${scope}`;
+  }
+
+  function checkVictoryUI() {
+    const card = document.getElementById('victoryCard');
+    if (isSolved() && !scalePreview) {
+      const ans = formatVal(state.root);
+      document.getElementById('victoryTitle').textContent = `✨ Solved!  x = ${ans}`;
+      const origL = originalEq.lhs, origR = originalEq.rhs;
+      const subSide = (t) => {
+        const parts = [];
+        if (Math.abs(t.x) > 1e-7) {
+          const coef = Math.abs(t.x - 1) < 1e-7 ? '' : (Math.abs(t.x + 1) < 1e-7 ? '−' : formatVal(t.x));
+          parts.push(`${coef}(${ans})`);
+        }
+        if (Math.abs(t.c) > 1e-7 || parts.length === 0) {
+          const s = parts.length ? (t.c < 0 ? ` − ${formatVal(Math.abs(t.c))}` : ` + ${formatVal(t.c)}`) : formatVal(t.c);
+          parts.push(s);
+        }
+        return parts.join('');
+      };
+      const evalNum = formatVal(origL.x * state.root + origL.c);
+      document.getElementById('verifyBox').innerHTML =
+        `<span>Check: ${subSide(origL)} = ${subSide(origR)}</span><span style="opacity:0.65;">→</span><strong>${evalNum} = ${evalNum} ✓</strong>`;
+      if (!card.classList.contains('show')) {
+        card.classList.add('show');
+        SFX.solveFanfare();
+        launchConfetti();
+      }
+    } else {
+      card.classList.remove('show');
+    }
+  }
+
+  function launchConfetti() {
+    const cols = ['#f07b74', '#94a3df', '#67b7d8', '#42a67d', '#f4c762', '#a986e8'];
+    for (let i = 0; i < 42; i++) {
+      const d = document.createElement('div');
+      d.className = 'confetti-bit';
+      d.style.left = (32 + Math.random() * 36) + '%';
+      d.style.background = cols[i % cols.length];
+      document.body.appendChild(d);
+      const dx = (Math.random() - 0.5) * 420;
+      const dur = 1100 + Math.random() * 900;
+      d.animate([
+        { transform: 'translate(0, 0) rotate(0deg)', opacity: 1 },
+        { transform: `translate(${dx}px, ${420 + Math.random()*240}px) rotate(${Math.random()*720}deg)`, opacity: 0 }
+      ], { duration: dur, easing: 'cubic-bezier(.2,.65,.35,1)' });
+      setTimeout(() => d.remove(), dur + 60);
+    }
+  }
+
+  // =========================================================================
+  // 6. CORE OPERATIONS & ZERO-PAIR / PREVIEW ORCHESTRATION
+  // =========================================================================
+  function loadEquation(raw) {
+    const parsed = parseEquation(raw);
+    originalEq = { lhs: { ...parsed.lhs }, rhs: { ...parsed.rhs }, raw };
+    state = {
+      lhs: { ...parsed.lhs },
+      rhs: { ...parsed.rhs },
+      root: solveRoot(parsed.lhs, parsed.rhs)
+    };
+    history = [];
+    revealMystery = false;
+    document.getElementById('revealBtn').textContent = '🔮 Peek Inside x';
+    zeroPairAnims = [];
+    scalePreview = null;
+    phys.angle = 0;
+    phys.vel = 0;
+
+    document.getElementById('errBanner').classList.remove('show');
+    document.getElementById('bridgeRibbon').textContent =
+      'Hover any term above or any 3D piece below to see how the equation connects to the scale.';
+    suggestSmartOpInput();
+    renderLadder();
+    updateEquationUI();
+    highlightActivePreset(raw);
+  }
+
+  function highlightActivePreset(raw) {
+    const norm = raw.replace(/\u2212/g, '-').replace(/\s+/g, '').toLowerCase();
+    document.querySelectorAll('.preset-pill').forEach(p => {
+      const pn = p.dataset.eq.replace(/\u2212/g, '-').replace(/\s+/g, '').toLowerCase();
+      p.classList.toggle('active', pn === norm);
+    });
+  }
+
+  function suggestSmartOpInput() {
+    // Helpful default number so students don't have to constantly retype obvious values
+    if (!state) return;
+    const { x: lx, c: lc } = state.lhs;
+    const { x: rx, c: rc } = state.rhs;
+    const numEl = document.getElementById('opValue');
+    if (Math.abs(lx) > 1e-7 && Math.abs(rx) > 1e-7) {
+      const sm = Math.min(Math.abs(lx), Math.abs(rx));
+      setOpAndUnit('-', 'x', sm);
+    } else if (Math.abs(lx) > 1e-7 && Math.abs(lc) > 1e-7) {
+      setOpAndUnit(lc > 0 ? '-' : '+', 'const', Math.abs(lc));
+    } else if (Math.abs(rx) > 1e-7 && Math.abs(rc) > 1e-7) {
+      setOpAndUnit(rc > 0 ? '-' : '+', 'const', Math.abs(rc));
+    } else if (Math.abs(lx) > 1e-7 && Math.abs(lx - 1) > 1e-6) {
+      setOpAndUnit('÷', 'const', lx);
+    } else if (Math.abs(rx) > 1e-7 && Math.abs(rx - 1) > 1e-6) {
+      setOpAndUnit('÷', 'const', rx);
+    } else {
+      numEl.value = 1;
+    }
+  }
+
+  function setOpAndUnit(op, unit, val) {
+    curOp = op;
+    curUnit = (op === '×' || op === '÷') ? 'const' : unit;
+    document.querySelectorAll('#opGroup button').forEach(b => b.classList.toggle('active', b.dataset.op === curOp));
+    document.querySelectorAll('#unitGroup button').forEach(b => b.classList.toggle('active', b.dataset.unit === curUnit));
+    document.querySelector('#unitGroup button[data-unit="x"]').disabled = (curOp === '×' || curOp === '÷');
+    document.getElementById('opValue').value = formatPlainNum(val);
+    updateOpPreview();
+  }
+
+  function applyOperation(side, op, value, unit = 'const') {
+    if (isAnimating || !state) return;
+    if (isNaN(value) || value === 0) {
+      showErr('Please enter a non-zero number.');
+      return;
+    }
+    if ((op === '×' || op === '÷') && value === 0) {
+      showErr('Cannot multiply or divide by 0.');
+      return;
+    }
+    document.getElementById('errBanner').classList.remove('show');
+
+    // Fair-Share preview animation for × or ÷
+    if ((op === '×' || op === '÷') && unit === 'const' && Math.abs(value) !== 1 && Math.abs(value) <= 12) {
+      isAnimating = true;
+      document.getElementById('controlsCard').classList.add('controls-busy');
+      scalePreview = { side, op, value, startTime: performance.now() / 1000, dur: 0.72 };
+      SFX.divideWhoosh();
+      updateEquationUI();
+      setTimeout(() => {
+        scalePreview = null;
+        isAnimating = false;
+        document.getElementById('controlsCard').classList.remove('controls-busy');
+        commitOperation(side, op, value, unit);
+      }, 720);
+    } else {
+      commitOperation(side, op, value, unit);
+    }
+  }
+
+  function commitOperation(side, op, value, unit) {
+    const prev = { lhs: { ...state.lhs }, rhs: { ...state.rhs }, root: state.root };
+    const wasBal = isBalanced(prev);
+    const didL = side === 'left' || side === 'both';
+    const didR = side === 'right' || side === 'both';
+
+    // Detect Zero-Pair cancellations (when opposite signs cancel!)
+    const checkZP = (before, after, sKey) => {
+      if (op === '+' || op === '-') {
+        const k = unit === 'x' ? 'x' : 'c';
+        const delta = op === '+' ? value : -value;
+        // Canceling when existing sign is opposite to incoming delta
+        if (before[k] * delta < -1e-7) {
+          const canceled = Math.min(Math.abs(before[k]), Math.abs(delta));
+          triggerZeroPairFX(sKey, k, Math.max(1, Math.round(canceled)));
+          return true;
+        }
+      }
+      return false;
+    };
+
+    const nextL = didL ? opOnSide(state.lhs, op, value, unit) : { ...state.lhs };
+    const nextR = didR ? opOnSide(state.rhs, op, value, unit) : { ...state.rhs };
+
+    const zpL = didL && checkZP(state.lhs, nextL, 'left');
+    const zpR = didR && checkZP(state.rhs, nextR, 'right');
+
+    state.lhs = nextL;
+    state.rhs = nextR;
+    revealMystery = false;
+    document.getElementById('revealBtn').textContent = '🔮 Peek Inside x';
+
+    // Tactile drop bounce & audio
+    if (didL) phys.dropPulseL = 0.08;
+    if (didR) phys.dropPulseR = 0.08;
+    const nowBal = isBalanced(state);
+
+    if (!zpL && !zpR) {
+      if (!nowBal) SFX.tiltWarn();
+      else if (!wasBal && nowBal) SFX.balanceSnap();
+      else if (unit === 'x') SFX.clayDrop();
+      else if (op === '-' && value > 0) SFX.balloonAttach();
+      else SFX.pearlDrop();
+    }
+
+    // Build explicit algebraic bridge annotation!
+    const sym = op === '-' ? '−' : op;
+    const valLbl = unit === 'x' ? (Math.abs(value) === 1 ? 'x' : `${formatVal(value)}x`) : formatVal(value);
+    const opTag = (zpL || zpR)
+      ? `<span class="bridge-op cancel">${sym} ${valLbl}</span>`
+      : `<span class="bridge-op">${sym} ${valLbl}</span>`;
+    const lBridge = didL
+      ? ((op === '×' || op === '÷') ? `(${sideToString(prev.lhs)}) ${opTag}` : `${sideToString(prev.lhs)} ${opTag}`)
+      : sideToString(prev.lhs);
+    const rBridge = didR
+      ? ((op === '×' || op === '÷') ? `(${sideToString(prev.rhs)}) ${opTag}` : `${sideToString(prev.rhs)} ${opTag}`)
+      : sideToString(prev.rhs);
+    const eqSign = nowBal ? '=' : '≠';
+    const zpNote = (zpL || zpR) ? ` <span class="bridge-op cancel">Zero Pair → 0</span>` : '';
+    const bridgeHTML = `<span>${lBridge} ${eqSign} ${rBridge}</span> <span class="bridge-arrow">→</span> <strong>${sideToString(state.lhs)} ${eqSign} ${sideToString(state.rhs)}</strong>${zpNote}`;
+
+    // History record
+    const opWord = { '+': 'Add', '-': 'Subtract', '×': 'Multiply by', '÷': 'Divide by' }[op];
+    const scope = side === 'both' ? 'both sides' : (side === 'left' ? 'left only' : 'right only');
+    const brokeNow = wasBal && !nowBal;
+    const restoredNow = !wasBal && nowBal;
+    const solvedNow = isSolved(state);
+    const cls = solvedNow ? 'solved' : (brokeNow ? 'broke' : (restoredNow ? 'restored' : (!nowBal ? 'broke' : '')));
+    const badge = solvedNow ? '✓ Solved' : (brokeNow ? '⚠ Tilted' : (restoredNow ? '✓ Restored' : ''));
+
+    history.push({
+      action: `${opWord} ${valLbl} (${scope})`,
+      lhsStr: sideToString(state.lhs),
+      rhsStr: sideToString(state.rhs),
+      balanced: nowBal,
+      cls,
+      badge,
+      prev
+    });
+
+    renderLadder();
+    updateEquationUI(bridgeHTML);
+    if (nowBal && !solvedNow) suggestSmartOpInput();
+  }
+
+  function undo() {
+    if (!history.length || isAnimating) return;
+    const last = history.pop();
+    state = last.prev;
+    revealMystery = false;
+    document.getElementById('revealBtn').textContent = '🔮 Peek Inside x';
+    renderLadder();
+    updateEquationUI('<span>Undid last step — back to </span><strong>' + sideToString(state.lhs) + ' = ' + sideToString(state.rhs) + '</strong>');
+    suggestSmartOpInput();
+  }
+
+  function showErr(msg) {
+    const b = document.getElementById('errBanner');
+    b.textContent = msg;
+    b.classList.add('show');
+  }
+
+  function getOpVal() {
+    const v = parseFloat(document.getElementById('opValue').value);
+    return isNaN(v) ? 0 : v;
+  }
+
+  // =========================================================================
+  // 7. DIRECT 3D INTERACTION: ORBIT CAMERA, HOVER PICKING & DRAG-DROP
+  // =========================================================================
+  let orbitDrag = null;
+  let pieceDrag = null;
+
+  function hitTest3D(clientX, clientY) {
+    const r = glCanvas.getBoundingClientRect();
+    const x = clientX - r.left;
+    const y = clientY - r.top;
+    let best = null;
+    for (const it of pickedItems) {
+      const d = Math.hypot(x - it.sx, y - it.sy);
+      if (d <= it.sr && (!best || it.depth < best.depth)) {
+        best = it;
+      }
+    }
+    return best;
+  }
+
+  glCanvas.addEventListener('pointermove', (e) => {
+    if (orbitDrag) {
+      const dx = e.clientX - orbitDrag.x;
+      const dy = e.clientY - orbitDrag.y;
+      orbitDrag.x = e.clientX;
+      orbitDrag.y = e.clientY;
+      cam.targetYaw = Math.max(-0.55, Math.min(0.55, cam.targetYaw - dx * 0.0055));
+      cam.targetPitch = Math.max(0.08, Math.min(0.55, cam.targetPitch + dy * 0.0045));
+      return;
+    }
+    if (pieceDrag) return;
+    const hit = hitTest3D(e.clientX, e.clientY);
+    hoveredItem = hit;
+    syncTermChipGlow();
+
+    const tip = document.getElementById('hoverTooltip');
+    if (hit) {
+      glCanvas.style.cursor = 'grab';
+      const r = glCanvas.getBoundingClientRect();
+      tip.style.left = (e.clientX - r.left) + 'px';
+      tip.style.top = (e.clientY - r.top) + 'px';
+      const name = hit.kind === 'x'
+        ? (hit.neg ? '−x Balloon (lifts pan)' : '+x Mystery Cube')
+        : (hit.neg ? '−1 Balloon (lifts pan)' : '+1 Iridescent Pearl');
+      tip.textContent = `${name} · Drag to bin to remove`;
+      tip.classList.add('show');
+    } else {
+      glCanvas.style.cursor = 'grab';
+      tip.classList.remove('show');
+    }
+  });
+
+  glCanvas.addEventListener('pointerleave', () => {
+    hoveredItem = null;
+    syncTermChipGlow();
+    document.getElementById('hoverTooltip').classList.remove('show');
+  });
+
+  glCanvas.addEventListener('pointerdown', (e) => {
+    if (isAnimating) return;
+    const hit = hitTest3D(e.clientX, e.clientY);
+    if (hit) {
+      startPieceDrag(e, { mode: 'remove', kind: hit.kind, neg: hit.neg, side: hit.side });
+    } else {
+      orbitDrag = { x: e.clientX, y: e.clientY };
+      glCanvas.setPointerCapture(e.pointerId);
+    }
+  });
+
+  window.addEventListener('pointerup', () => { orbitDrag = null; });
+
+  // Tray pieces: drag onto pan OR click quickly in Guided Mode!
+  document.querySelectorAll('.piece-btn').forEach(btn => {
+    btn.addEventListener('pointerdown', (e) => {
+      if (isAnimating) return;
+      startPieceDrag(e, {
+        mode: 'add',
+        kind: btn.dataset.kind,
+        neg: btn.dataset.neg === '1',
+        startX: e.clientX,
+        startY: e.clientY
+      });
+    });
+  });
+
+  function startPieceDrag(e, info) {
+    e.preventDefault();
+    pieceDrag = info;
+    document.getElementById('hoverTooltip').classList.remove('show');
+
+    const ghost = document.createElement('div');
+    ghost.className = 'drag-ghost piece-icon ' + (
+      info.kind === 'x'
+        ? (info.neg ? 'balloon-x' : 'clay-cube')
+        : (info.neg ? 'balloon-1' : 'pearl-orb')
+    );
+    ghost.textContent = info.kind === 'x' ? (info.neg ? '−x' : 'x') : (info.neg ? '−1' : '1');
+    document.body.appendChild(ghost);
+    pieceDrag.ghost = ghost;
+
+    onPieceMove(e);
+    window.addEventListener('pointermove', onPieceMove);
+    window.addEventListener('pointerup', onPieceEnd);
+    window.addEventListener('pointercancel', onPieceCancel);
+  }
+
+  function panSideAt(x, y) {
+    const r = glCanvas.getBoundingClientRect();
+    if (x < r.left || x > r.right || y < r.top || y > r.bottom) return null;
+    return x < r.left + r.width * 0.5 ? 'left' : 'right';
+  }
+
+  function inBox(el, x, y) {
+    const r = el.getBoundingClientRect();
+    return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+  }
+
+  function onPieceMove(e) {
+    if (!pieceDrag) return;
+    pieceDrag.ghost.style.left = e.clientX + 'px';
+    pieceDrag.ghost.style.top = e.clientY + 'px';
+    const bin = document.getElementById('removeBin');
+    const overBin = pieceDrag.mode === 'remove' && inBox(bin, e.clientX, e.clientY);
+    bin.classList.toggle('hover', overBin);
+
+    const side = pieceDrag.mode === 'add' ? panSideAt(e.clientX, e.clientY) : null;
+    document.getElementById('dropLeft').classList.toggle('show', side === 'left');
+    document.getElementById('dropRight').classList.toggle('show', side === 'right');
+  }
+
+  function clearPieceDrag() {
+    window.removeEventListener('pointermove', onPieceMove);
+    window.removeEventListener('pointerup', onPieceEnd);
+    window.removeEventListener('pointercancel', onPieceCancel);
+    if (pieceDrag && pieceDrag.ghost) pieceDrag.ghost.remove();
+    document.getElementById('removeBin').classList.remove('hover');
+    document.getElementById('dropLeft').classList.remove('show');
+    document.getElementById('dropRight').classList.remove('show');
+    pieceDrag = null;
+  }
+
+  function onPieceCancel() { clearPieceDrag(); }
+
+  function onPieceEnd(e) {
+    if (!pieceDrag) return;
+    const d = pieceDrag;
+    const moved = d.startX !== undefined ? Math.hypot(e.clientX - d.startX, e.clientY - d.startY) : 99;
+    const unit = d.kind === 'x' ? 'x' : 'const';
+    const bin = document.getElementById('removeBin');
+    const overBin = inBox(bin, e.clientX, e.clientY);
+    const dropSide = panSideAt(e.clientX, e.clientY);
+    clearPieceDrag();
+
+    if (d.mode === 'remove') {
+      if (overBin) {
+        const targetSide = mode === 'guided' ? 'both' : d.side;
+        applyOperation(targetSide, d.neg ? '+' : '-', 1, unit);
+      }
+    } else if (d.mode === 'add') {
+      if (moved < 8 && mode === 'guided') {
+        // Tap shortcut in Guided mode: mirrors on both sides immediately!
+        applyOperation('both', d.neg ? '-' : '+', 1, unit);
+      } else if (dropSide) {
+        const targetSide = mode === 'guided' ? 'both' : dropSide;
+        applyOperation(targetSide, d.neg ? '-' : '+', 1, unit);
+      }
+    }
+  }
+
+  // =========================================================================
+  // 8. CONTROL WIRING
+  // =========================================================================
+  function setMode(m) {
+    mode = m;
+    document.getElementById('modeGuided').classList.toggle('active', m === 'guided');
+    document.getElementById('modeFree').classList.toggle('active', m === 'free');
+    const note = document.getElementById('modeNote');
+    const act = document.getElementById('applyActions');
+    const trayHint = document.getElementById('trayHint');
+
+    if (m === 'guided') {
+      note.innerHTML = 'Every move mirrors on <strong>both pans</strong> automatically — keeping <strong>=</strong> true at every step.';
+      trayHint.textContent = 'Tap or drag (mirrors both sides):';
+      act.innerHTML = '<button class="btn-clay-primary" id="applyBothBtn">Apply to Both Sides</button>';
+      document.getElementById('applyBothBtn').addEventListener('click', () => applyOperation('both', curOp, getOpVal(), curUnit));
+    } else {
+      note.innerHTML = 'Choose a single pan to see what happens when an equation breaks balance, then mirror it to restore <strong>=</strong>!';
+      trayHint.textContent = 'Drag onto Left or Right pan:';
+      act.innerHTML = `
+        <button class="btn-soft" id="applyLBtn">Left Only</button>
+        <button class="btn-soft" id="applyRBtn">Right Only</button>
+        <button class="btn-clay-primary" id="applyBBtn">Both Sides</button>
+      `;
+      document.getElementById('applyLBtn').addEventListener('click', () => applyOperation('left', curOp, getOpVal(), curUnit));
+      document.getElementById('applyRBtn').addEventListener('click', () => applyOperation('right', curOp, getOpVal(), curUnit));
+      document.getElementById('applyBBtn').addEventListener('click', () => applyOperation('both', curOp, getOpVal(), curUnit));
+    }
+    updateOpPreview();
+  }
+
+  document.getElementById('loadBtn').addEventListener('click', () => {
+    try { loadEquation(document.getElementById('eqInput').value); }
+    catch (e) { showErr(e.message); }
+  });
+  document.getElementById('eqInput').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') document.getElementById('loadBtn').click();
+  });
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    try { loadEquation(originalEq.raw); } catch (_) {}
+  });
+  document.getElementById('soundBtn').addEventListener('click', (e) => {
+    soundOn = !soundOn;
+    e.currentTarget.textContent = soundOn ? '🔊' : '🔇';
+  });
+  document.getElementById('resetCamBtn').addEventListener('click', () => {
+    cam.targetYaw = 0;
+    cam.targetPitch = 0.21;
+  });
+  document.getElementById('undoBtn').addEventListener('click', undo);
+  document.getElementById('modeGuided').addEventListener('click', () => setMode('guided'));
+  document.getElementById('modeFree').addEventListener('click', () => setMode('free'));
+
+  document.getElementById('toggleCoachBtn').addEventListener('click', (e) => {
+    coachVisible = !coachVisible;
+    document.getElementById('coachText').style.display = coachVisible ? '' : 'none';
+    e.currentTarget.textContent = coachVisible ? 'Hide' : 'Show';
+  });
+
+  document.querySelectorAll('.preset-pill').forEach(p => {
+    p.addEventListener('click', () => {
+      document.getElementById('eqInput').value = p.dataset.eq;
+      loadEquation(p.dataset.eq);
+    });
+  });
+
+  document.querySelectorAll('#opGroup button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      curOp = btn.dataset.op;
+      document.querySelectorAll('#opGroup button').forEach(b => b.classList.toggle('active', b === btn));
+      const xBtn = document.querySelector('#unitGroup button[data-unit="x"]');
+      const isMD = (curOp === '×' || curOp === '÷');
+      xBtn.disabled = isMD;
+      if (isMD && curUnit === 'x') {
+        curUnit = 'const';
+        document.querySelectorAll('#unitGroup button').forEach(b => b.classList.toggle('active', b.dataset.unit === 'const'));
+      }
+      updateOpPreview();
+    });
+  });
+
+  document.querySelectorAll('#unitGroup button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (btn.disabled) return;
+      curUnit = btn.dataset.unit;
+      document.querySelectorAll('#unitGroup button').forEach(b => b.classList.toggle('active', b === btn));
+      updateOpPreview();
+    });
+  });
+
+  document.getElementById('opValue').addEventListener('input', updateOpPreview);
+
+  document.getElementById('revealBtn').addEventListener('click', (e) => {
+    revealMystery = !revealMystery;
+    e.currentTarget.textContent = revealMystery ? '📦 Close Mystery Cube' : '🔮 Peek Inside x';
+    if (revealMystery) SFX.pearlDrop();
+  });
+
+  document.getElementById('nextChallengeBtn').addEventListener('click', () => {
+    const norm = originalEq.raw.replace(/\u2212/g, '-').replace(/\s+/g, '').toLowerCase();
+    const idx = PRESETS.findIndex(p => p.replace(/\s+/g, '').toLowerCase() === norm);
+    const next = PRESETS[(idx + 1) % PRESETS.length];
+    document.getElementById('eqInput').value = next;
+    loadEquation(next);
+  });
+
+  document.getElementById('keepExploringBtn').addEventListener('click', () => {
+    document.getElementById('victoryCard').classList.remove('show');
+  });
+
+  // Boot
+  initGL();
+  setMode('guided');
+  loadEquation('2x + 3 = 9');
+  requestAnimationFrame(renderFrame);
+})();
+</script>
+</body>
+</html>
